@@ -13,6 +13,7 @@ import {
 } from "@/lib/moex";
 import { convertCurrency } from "@/lib/utils";
 import { DEFAULT_TAX, PayoutData, TaxSettings } from "@/lib/payouts";
+import { useManualPayouts, withManualPayouts } from "@/lib/manual-payouts";
 
 const TTL = 6 * 60 * 60 * 1000;
 const cache = new Map<string, { at: number; payouts: MoexPayout[] }>();
@@ -65,7 +66,21 @@ export function usePayouts(positions: Position[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sig]);
 
-  return { data, loading };
+  // ручные выплаты пользователя дополняют найденные (и заменяют их на ту же дату)
+  const [manualPref] = useManualPayouts();
+  const merged = useMemo<PayoutData>(() => {
+    const manual = manualPref.items || {};
+    if (!Object.keys(manual).length) return data;
+    const out: PayoutData = { ...data };
+    positions.forEach((p) => {
+      const s = p.symbol.toUpperCase();
+      if (manual[s]?.length && (s in out || targets.some((t) => t.symbol === s)))
+        out[s] = withManualPayouts(out[s] || [], manual[s], p.assetClass === "bond" ? "coupon" : "dividend");
+    });
+    return out;
+  }, [data, manualPref, positions, targets]);
+
+  return { data: merged, loading };
 }
 
 export type LivePosition = Position & { isLive?: boolean; accrued?: number };
