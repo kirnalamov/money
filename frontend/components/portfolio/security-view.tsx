@@ -31,7 +31,8 @@ import { PriceAlertsCard } from "@/components/portfolio/price-alerts-card";
 import { usePriceAlerts } from "@/lib/price-alerts";
 import { useManualPayouts, withManualPayouts } from "@/lib/manual-payouts";
 import { PayoutSourcesCard } from "@/components/portfolio/payout-sources-card";
-import { Bell } from "lucide-react";
+import { Bell, ChevronLeft } from "lucide-react";
+import { useIsDesktop } from "@/lib/use-media";
 import { AddTransactionDialog } from "@/components/transactions/add-transaction-dialog";
 import type { TradePreset } from "@/components/trading/trade-form";
 import type { Currency, Position } from "@/types";
@@ -419,6 +420,324 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
   const tradeClass = (cls === "cash" ? "stock" : cls) as TradePreset["asset_class"];
   const kindLabel = t(`portfolio.groups.${cls}`);
 
+  // ── телефон ──────────────────────────────────────────────────
+  const isDesktop = useIsDesktop();
+  type MobileTab = "metrics" | "payouts" | "events" | "ops";
+  const [mtab, setMtab] = useState<MobileTab>("metrics");
+  const exchangeLabel = hint === "moex" ? t("security.moex", "МосБиржа") : hint === "crypto" ? t("security.crypto_ex", "Криптобиржа") : t("security.global", "Мировой рынок");
+  const goToAlertsMobile = () => {
+    setMtab("events");
+    setTimeout(() => {
+      document.getElementById("price-alerts")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (!watching) document.getElementById("price-alert-value")?.focus({ preventScroll: true });
+    }, 50);
+  };
+  const mobileTabs: { key: MobileTab; label: string }[] = [
+    { key: "metrics", label: isBond ? t("security.m.bond_params", "Параметры") : t("security.metrics_short", "Показатели") },
+    ...(cls !== "crypto" ? [{ key: "payouts" as const, label: isBond ? t("security.coupons", "Купоны") : t("security.dividends", "Дивиденды") }] : []),
+    { key: "events", label: t("security.events_short", "События") },
+    { key: "ops", label: t("security.ops_short", "Операции") },
+  ];
+  const tradeDialog = trade && (
+    <AddTransactionDialog key={trade.side} open onOpenChange={(open) => !open && setTrade(null)} defaultType="trade" tradePreset={trade} trigger={null} />
+  );
+
+  if (!isDesktop) {
+    const rowCls = (i: number) => cn("flex items-center gap-3 px-4 py-3", i > 0 && "border-t border-[#1E211C]");
+    return (
+      <div className="flex flex-col gap-4 pb-[72px] text-[#F1F3EE]">
+        <header className="-mx-1 -mt-1 flex items-center gap-2">
+          <Link href="/portfolio" aria-label={t("security.back", "Назад в портфель")} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] text-[#F1F3EE] active:bg-[#1A1D19]">
+            <ChevronLeft className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
+          </Link>
+          <SecurityLogo symbol={symbol} hint={hint} size={36} radius={11} color={logoColor(symbol)} />
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 truncate text-lg font-bold">{symbol}</h1>
+            <div className="truncate text-xs text-[#8D9388]">{name !== symbol ? `${name} · ` : ""}{exchangeLabel}</div>
+          </div>
+          {!isBond && cls !== "cash" && (
+            <button
+              type="button"
+              onClick={goToAlertsMobile}
+              aria-pressed={watching}
+              aria-label={watching ? t("security.watching", "Следите") : t("security.watch", "Следить за ценой")}
+              className={cn("flex h-11 w-11 flex-none items-center justify-center rounded-[14px] border border-[#232721] bg-[#151714]", watching ? "text-[#C6F24E]" : "text-[#C9CEC3]")}
+            >
+              <Bell className="h-5 w-5" strokeWidth={1.9} fill={watching ? "currentColor" : "none"} aria-hidden="true" />
+            </button>
+          )}
+        </header>
+
+        {tradeDialog}
+
+        {/* цена и график */}
+        <section aria-label={t("security.price", "Цена")}>
+          <div className="text-[36px] font-bold leading-[1.15] tracking-[-0.03em]">{price ? fmtMoney(price, currency) : "—"}</div>
+          <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-[13.5px]">
+            {dayChange !== null && prevClose ? (
+              <span className="font-semibold" style={{ color: dayChange >= 0 ? MINT : RED }}>{signedMoney(dayChange, currency)} ({signedPct((dayChange / prevClose) * 100)}) {t("security.today", "сегодня")}</span>
+            ) : chart ? (
+              <span className="font-semibold" style={{ color: chart.change >= 0 ? MINT : RED }}>{signedPct(chart.change)} {t("security.over", "за")} {rangeWord[range]}</span>
+            ) : null}
+            <span className="text-[#8D9388]">{hint === "moex" ? t("security.delay", "МосБиржа · задержка до 15 мин") : t("security.delay_global", "котировка с задержкой")}</span>
+          </div>
+          {chart ? (
+            <div className="relative mt-3.5 h-[180px]">
+              {chart.avgTop !== null && (
+                <>
+                  <div className="absolute inset-x-0 border-t-2 border-dashed" style={{ top: `${chart.avgTop}%`, borderColor: AMBER }} />
+                  <span className="absolute left-0 translate-y-1 rounded-md bg-[#0E0F0E] px-1.5 py-0.5 text-[11px] font-semibold" style={{ top: `${chart.avgTop}%`, color: AMBER }}>
+                    {t("security.your_avg", "Ваша средняя {{v}}", { v: fmtMoney(avg, currency) })}
+                  </span>
+                </>
+              )}
+              <svg
+                viewBox="0 0 100 100"
+                preserveAspectRatio="none"
+                role="img"
+                aria-label={t("security.chart_label", "Цена за {{period}}: от {{from}} до {{to}}", { period: rangeWord[range], from: fmtMoney(chart.first, currency), to: fmtMoney(chart.last, currency) })}
+                className="absolute inset-0 h-full w-full overflow-visible"
+              >
+                <polygon points={`${chart.pts} 100,100 0,100`} fill={chart.change >= 0 ? "rgba(110,231,160,0.10)" : "rgba(248,113,113,0.10)"} />
+                <polyline points={chart.pts} fill="none" stroke={chart.change >= 0 ? MINT : RED} strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+              </svg>
+            </div>
+          ) : (
+            <div className="mt-3.5 flex h-[180px] items-center justify-center rounded-xl border border-dashed border-[#232721] text-[13px] text-[#8D9388]">
+              {loadingChart ? t("security.loading", "Загружаем историю цен…") : t("security.no_history", "Нет истории цен для этой бумаги")}
+            </div>
+          )}
+          <div role="group" aria-label={t("security.period", "Период")} className="mt-3 flex gap-1 rounded-xl border border-[#232721] bg-[#151714] p-1">
+            {(Object.keys(RANGE_DAYS) as Range[]).map((r) => (
+              <button
+                key={r}
+                type="button"
+                aria-pressed={range === r}
+                onClick={() => setRange(r)}
+                className={cn("h-9 flex-1 rounded-[9px] text-[13px] font-semibold", range === r ? "bg-[#2A2F27] text-[#F1F3EE]" : "text-[#A2A89C]")}
+              >
+                {t(`security.range.${r}`, { "1m": "1М", "6m": "6М", "1y": "1Г", "5y": "5Л" }[r])}
+              </button>
+            ))}
+          </div>
+          {year.length > 1 && (
+            <div className="mt-3.5">
+              <div className="flex justify-between text-xs text-[#8D9388]">
+                <span>{t("security.low_52", "Мин. за 52 недели {{v}}", { v: fmtMoney(wLo, currency) })}</span>
+                <span>{t("security.high_52", "Макс. {{v}}", { v: fmtMoney(wHi, currency) })}</span>
+              </div>
+              <div className="relative mt-1.5 h-1.5 rounded-[3px] bg-[linear-gradient(90deg,#F87171,#FBBF24,#6EE7A0)]" role="img" aria-label={t("security.range_pos", "Текущая цена на {{p}}% диапазона за 52 недели", { p: Math.round(wPos) })}>
+                <span className="absolute -top-[5px] -ml-0.5 h-4 w-1 rounded-sm bg-[#F1F3EE]" style={{ left: `${wPos}%` }} />
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* моя позиция */}
+        {qty > 0 ? (
+          <section aria-label={t("security.my_position", "Моя позиция")} className="rounded-[20px] border border-[#232721] bg-[#151714] p-4">
+            <div className="flex items-baseline justify-between gap-2">
+              <h2 className="m-0 text-[15px] font-bold">{t("security.my_position", "Моя позиция")}</h2>
+              <span className="text-[12.5px] text-[#8D9388]">{t("security.share_of", "{{v}} портфеля", { v: pct(share) })}</span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className="min-w-0">
+                <div className="text-xs text-[#8D9388]">{t("security.value", "Стоимость")}</div>
+                <div className="truncate text-lg font-bold">{fmtMoney(valueNative, currency)}</div>
+                <div className="truncate text-[11.5px] text-[#8D9388]">{fmtNum(qty, qty % 1 ? 2 : 0)} {kindWord}{currency !== defaultCurrency ? ` · ≈ ${fmtMoney(valueDc, defaultCurrency)}` : ""}</div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs text-[#8D9388]">{t("security.profit", "Прибыль")}</div>
+                <div className="truncate text-lg font-bold" style={{ color: pnl >= 0 ? MINT : RED }}>{signedMoney(pnl, currency)}</div>
+                <div className="text-[11.5px]" style={{ color: pnl >= 0 ? MINT : RED }}>{signedPct(pnlPct)}</div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs text-[#8D9388]">{t("security.avg_price", "Средняя цена")}</div>
+                <div className="truncate text-base font-bold">{fmtMoney(avg, currency)}</div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs text-[#8D9388]">{isBond ? t("security.coupons_received", "Получено купонов") : t("security.divs_received", "Получено дивидендов")}</div>
+                <div className="truncate text-base font-bold" style={{ color: receivedNet > 0 ? MINT : undefined }}>{fmtMoney(receivedNet, defaultCurrency)}</div>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="rounded-[20px] border border-[#232721] bg-[#151714] p-4 text-[13.5px] text-[#C9CEC3]">{t("security.not_held", "Этой бумаги пока нет в вашем портфеле.")}</section>
+        )}
+
+        {/* разделы */}
+        <section aria-label={t("security.details", "Подробности")}>
+          <div role="tablist" aria-label={t("security.sections", "Разделы")} className="no-scrollbar -mx-4 mb-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
+            {mobileTabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                aria-selected={mtab === tab.key}
+                onClick={() => setMtab(tab.key)}
+                className={cn("h-[38px] flex-none rounded-xl border px-3.5 text-[13.5px] font-semibold", mtab === tab.key ? "border-[#C6F24E] bg-[rgba(198,242,78,0.10)] text-[#F1F3EE]" : "border-[#2A2E27] text-[#A2A89C]")}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {mtab === "metrics" && (
+            <div className="overflow-hidden rounded-[18px] border border-[#232721] bg-[#151714]">
+              {metricGroups.flatMap((g) => g.items).map((m, i) => (
+                <div key={m.k} className={cn("flex items-center justify-between gap-3 px-4 py-[11px]", i > 0 && "border-t border-[#1E211C]")}>
+                  <span className="flex min-w-0 flex-col">
+                    <span className="text-sm">{m.k}</span>
+                    {m.h && <span className="text-[11.5px] text-[#8D9388]">{m.h}</span>}
+                  </span>
+                  <span className="whitespace-nowrap font-bold">{m.v}</span>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {mtab === "payouts" && (
+            <div className="flex flex-col gap-3">
+              <div className="rounded-[18px] border border-[#232721] bg-[#151714] p-4">
+                {nextPay ? (
+                  <>
+                    <div className="text-xs text-[#8D9388]">{t("security.next_payout", "Следующая выплата · объявлена")}</div>
+                    <div className="mt-0.5 text-xl font-bold">
+                      {fmtMoney(nextPay.value, normCur(nextPay.currency))}{" "}
+                      {price > 0 && <span className="text-sm" style={{ color: MINT }}>{pct((nextPay.value / price) * 100)}</span>}
+                    </div>
+                    <div className="mt-1 text-[13px] text-[#C9CEC3]">
+                      {nextPay.kind === "dividend"
+                        ? t("security.record_date", "Отсечка {{d}} · деньги придут примерно через {{n}} дн.", { d: format(parseISO(nextPay.date), "d MMMM yyyy", { locale }), n: PAY_LAG_DAYS })
+                        : t("security.coupon_date", "Дата выплаты {{d}}", { d: format(parseISO(nextPay.date), "d MMMM yyyy", { locale }) })}
+                      {qty > 0 && <> · {t("security.you_get", "Вам")} {fmtMoney(nextPay.value * qty * (1 - taxPct / 100), normCur(nextPay.currency))}</>}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-[13px] text-[#8D9388]">{payouts === null ? t("security.loading_payouts", "Загружаем историю выплат…") : t("security.no_announced", "Новых выплат пока не объявлено")}</div>
+                )}
+              </div>
+              {divMax > 0 && (
+                <div className="rounded-[18px] border border-[#232721] bg-[#151714] p-4">
+                  <div className="flex h-[100px] items-end gap-2" role="img" aria-label={t("security.div_chart", "Выплаты на бумагу по годам: {{list}}", { list: divYears.map((d) => `${d.y} ${d.sum ? fmtMoney(d.sum, currency) : "—"}`).join(", ") })}>
+                    {divYears.map((d) => (
+                      <div key={d.y} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-[3px]">
+                        <span className="whitespace-nowrap text-[10.5px] text-[#C9CEC3]">{d.sum ? fmtNum(d.sum, d.sum >= 100 ? 0 : 2).replace(",00", "") : "—"}</span>
+                        <div className="w-full rounded-[4px_4px_2px_2px]" style={{ height: `${(d.sum / divMax) * 78}%`, minHeight: 2, background: !d.sum ? "#232721" : d.future ? "#4A5043" : ACCENT }} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-1.5 flex gap-2">
+                    {divYears.map((d) => <span key={d.y} className="min-w-0 flex-1 text-center text-[11px] text-[#8D9388]">{d.y}</span>)}
+                  </div>
+                </div>
+              )}
+              {ttm > 0 && <span className="text-[12.5px] text-[#8D9388]">{t("security.ttm_note", "За последние 12 месяцев: {{v}} на бумагу, {{p}} к текущей цене.", { v: fmtMoney(ttm, currency), p: pct(ttmYield) })}</span>}
+              {cls !== "cash" && (
+                <PayoutSourcesCard
+                  symbol={symbol}
+                  currency={currency}
+                  fund={fund}
+                  onLinked={(r) => {
+                    const today = format(new Date(), "yyyy-MM-dd");
+                    setFund(r.fund || undefined);
+                    setFetched(r.dividends.map((d) => ({ date: d.date, value: d.value, currency: d.currency || "RUB", kind: "dividend" as const, isFuture: d.date > today })));
+                  }}
+                />
+              )}
+            </div>
+          )}
+
+          {mtab === "events" && (
+            <div className="flex flex-col gap-3">
+              <div className="overflow-hidden rounded-[18px] border border-[#232721] bg-[#151714]">
+                {events.length ? (
+                  events.map((e, i) => {
+                    const d = parseISO(e.date);
+                    return (
+                      <div key={`${e.date}-${e.title}`} className={rowCls(i)}>
+                        <span className="flex w-11 flex-none flex-col items-center rounded-[10px] bg-[#1E211C] py-1.5">
+                          <span className="text-[15px] font-bold leading-[1.1]">{format(d, "d")}</span>
+                          <span className="text-[10.5px] text-[#8D9388]">{format(d, "LLL", { locale })}</span>
+                        </span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="text-sm font-semibold">{e.title}</span>
+                          <span className="text-xs text-[#8D9388]">{e.sub}</span>
+                        </span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className="m-0 px-4 py-4 text-[13px] text-[#8D9388]">{t("security.no_events", "Объявленных событий нет")}</p>
+                )}
+              </div>
+              {!isBond && cls !== "cash" && (
+                <div className="rounded-[18px] border border-[#232721] bg-[#151714] p-4">
+                  <PriceAlertsCard symbol={symbol} hint={hint} currency={currency} price={price > 0 ? price : null} />
+                </div>
+              )}
+              <label className="flex flex-col gap-2 text-[13px] font-medium text-[#C9CEC3]">
+                {t("security.note", "Заметка: зачем я держу эту бумагу")}
+                <textarea
+                  rows={3}
+                  value={note}
+                  onChange={(e) => setNote(e.target.value)}
+                  onBlur={saveNote}
+                  maxLength={600}
+                  placeholder={t("security.note_ph", "Например: дивиденды ≈ 10% в год, пересмотреть при снижении выплат")}
+                  className="resize-y rounded-xl border border-[#2A2E27] bg-[#0E0F0E] px-3.5 py-3 text-[15px] text-[#F1F3EE] outline-none placeholder:text-[#5F655A] focus:border-[#C6F24E]"
+                />
+              </label>
+            </div>
+          )}
+
+          {mtab === "ops" && (
+            <div className="overflow-hidden rounded-[18px] border border-[#232721] bg-[#151714]">
+              {ops.length ? (
+                ops.map((o, i) => (
+                  <div key={o.key} className={rowCls(i)}>
+                    <span className="flex h-9 w-9 flex-none items-center justify-center rounded-[11px] font-bold" style={{ background: o.pos ? "rgba(110,231,160,0.12)" : "#1E211C", color: o.pos ? MINT : "#F1F3EE" }}>{o.icon}</span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="text-sm font-semibold">{o.title}</span>
+                      <span className="truncate text-xs text-[#8D9388]">{o.date ? `${format(parseISO(o.date), "d MMM yyyy", { locale })} · ` : ""}{o.sub}</span>
+                    </span>
+                    <span className="whitespace-nowrap text-sm font-bold" style={{ color: o.pos ? MINT : "#F1F3EE" }}>{o.amount}</span>
+                  </div>
+                ))
+              ) : (
+                <p className="m-0 px-4 py-4 text-[13px] text-[#8D9388]">{t("security.no_ops", "Операций с этой бумагой пока нет")}</p>
+              )}
+            </div>
+          )}
+        </section>
+
+        <p className="m-0 text-[11.5px] text-[#8D9388]">{t("security.disclaimer", "Котировки и выплаты — из открытых источников (МосБиржа, Smart-Lab, investfunds.ru, Yahoo), возможны задержки и неточности. Не является инвестиционной рекомендацией.")}</p>
+
+        {/* купить / продать — над нижним меню */}
+        {cls !== "cash" && (
+          <div className="fixed inset-x-0 bottom-[calc(66px+max(10px,env(safe-area-inset-bottom))-10px)] z-40 flex gap-2.5 border-t border-[#1E211C] bg-[#0E0F0E] px-4 py-2.5">
+            {qty > 0 && (
+              <button
+                type="button"
+                onClick={() => setTrade({ side: "sell", symbol, hint, asset_class: tradeClass, accountId: first?.accountId })}
+                className="flex h-[50px] flex-1 items-center justify-center rounded-[15px] border border-[#2A2E27] text-[15px] font-bold text-[#F1F3EE] active:scale-[0.97]"
+              >
+                {t("portfolio.sell", "Продать")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setTrade({ side: "buy", symbol, hint, asset_class: tradeClass, accountId: first?.accountId })}
+              className="flex h-[50px] flex-[1.4] items-center justify-center rounded-[15px] bg-[#C6F24E] text-[15px] font-bold text-[#10170A] active:scale-[0.97]"
+            >
+              {t("security.buy", "Купить")}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-5 pb-20 text-[#F1F3EE] md:pb-6">
       {/* 1. IDENTITY + QUOTE */}
@@ -483,16 +802,7 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
         </div>
       </header>
 
-      {trade && (
-        <AddTransactionDialog
-          key={trade.side}
-          open
-          onOpenChange={(open) => !open && setTrade(null)}
-          defaultType="trade"
-          tradePreset={trade}
-          trigger={null}
-        />
-      )}
+      {tradeDialog}
 
       {/* 2. MY POSITION */}
       {posCards.length > 0 ? (
