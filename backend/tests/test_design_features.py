@@ -143,3 +143,116 @@ def test_bond_universe_risk_levels(monkeypatch):
     risk = {r["secid"]: r["risk"] for r in asyncio.run(bs.get_bond_universe())["bonds"]}
     assert risk == {"OFZ1": "safe", "OFZ2": "safe", "OFZ3": "safe", "CORP1": "moderate", "CORP2": "high", "CORP3": "high"}
 
+
+
+FUND_PAGE = """
+<html><body>
+<h1 class="widget_info_ttl">ЗПИФ: Парус-Нордвей (Парус Управление Активами), 4570-СД, RU000A104KU3</h1>
+<ul class="param_list"><li class="item"><span class="name">ISIN</span> <div class="value">RU000A104KU3</div></li></ul>
+<table class="table table_data dividends_table full" border="0">
+<thead><tr><th>Период</th><th>Дата выплаты</th><th>Дата фиксации</th><th class="text_right">Сумма, RUB</th><th class="text_right">Доходность</th></tr></thead>
+<tbody>
+<tr ><td>Сентябрь 2026 </td><td>12.10.2026</td><td>30.09.2026</td><td class="text_right">12.67</td><td class="text_right">0.98</td></tr>
+<tr ><td>Декабрь 2025 </td><td>22.01.2026</td><td>30.12.2025</td><td class="text_right">12,5</td><td class="text_right">1.03</td></tr>
+<tr ><td>Пусто</td><td>—</td><td>—</td><td class="text_right">—</td><td></td></tr>
+</tbody></table></body></html>
+"""
+
+
+def test_fund_page_parsing():
+    from app.services import fund_payouts as fp
+
+    assert fp.parse_fund_isin(FUND_PAGE) == "RU000A104KU3"
+    assert fp.parse_fund_isin('<h1 class="x">ЗПИФ: Фонд, 1-СД, RU000A108UH0</h1>') == "RU000A108UH0"
+    assert fp.parse_fund_isin("<h1>Без ISIN</h1>") is None
+    payouts = fp.parse_fund_payouts(FUND_PAGE)
+    assert [(p.date, p.value, p.currency) for p in payouts] == [("2025-12-30", 12.5, "RUB"), ("2026-09-30", 12.67, "RUB")]
+    assert fp.parse_fund_payouts("<p>нет таблицы</p>") == []
+    assert fp.parse_link("https://investfunds.ru/funds/7295/") == 7295
+    assert fp.parse_link("investfunds.ru/funds/7295") == 7295
+    assert fp.parse_link(" 7295 ") == 7295
+    assert fp.parse_link("https://evil.example/funds/7295/") is None
+    assert fp.parse_link("https://investfunds.ru/stocks/1/") is None
+
+
+def test_fund_payout_endpoints(monkeypatch):
+    asyncio.run(check_fund_endpoints(monkeypatch))
+
+
+async def check_fund_endpoints(monkeypatch):
+    from app.services import fund_payouts as fp
+    from app.api.api_v1.endpoints import moex as moex_ep
+
+    engine = create_async_engine("sqlite+aiosqlite:///:memory:")
+    async with engine.begin() as connection:
+        await connection.run_sync(Base.metadata.create_all)
+    sessions = async_sessionmaker(engine, expire_on_commit=False)
+
+    async def db_override():
+        async with sessions() as session:
+            yield session
+
+    async def is_fund(secid):
+        return secid.startswith("RU000A")
+
+    fetched = []
+
+    async def fake_fetch(client, fund_id, head_only):
+        fetched.append(fund_id)
+        if fund_id == 7295:
+            return 200, FUND_PAGE
+        if fund_id == 1:
+            return 200, FUND_PAGE.replace("RU000A104KU3", "RU000A999999")
+        return 404, ""
+
+    wanted = []
+    monkeypatch.setattr(fp, "is_moex_fund", is_fund)
+    monkeypatch.setattr(fp, "_fetch", fake_fetch)
+    monkeypatch.setattr(fp, "_want", lambda isin: wanted.append(isin))
+    monkeypatch.setattr(moex_ep, "_link_calls", {})
+    fp._pages.clear()
+    app.dependency_overrides[get_db] = db_override
+    for route in app.routes:
+        if hasattr(route, "dependant"):
+            for dependency in route.dependant.dependencies:
+                if getattr(dependency.call, "__name__", "") == "rate_limiter":
+                    async def allow():
+                        return None
+                    app.dependency_overrides[dependency.call] = allow
+    try:
+        async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+            # страница фонда ещё не известна — запускается поиск по каталогу
+            first = (await client.get("/api/v1/moex/dividends/RU000A104KU3")).json()
+            assert first["source"] == "investfunds.ru" and first["dividends"] == []
+            assert first["fund"]["state"] == "searching" and wanted == ["RU000A104KU3"]
+
+            # привязка ссылки — только для вошедших пользователей
+            body = {"url": "https://investfunds.ru/funds/7295/"}
+            assert (await client.put("/api/v1/moex/fund-source/RU000A104KU3", json=body)).status_code == 401
+            await client.post("/api/v1/auth/register", json={"username": "fundy", "email": "fundy@example.com", "password": "Password123"})
+            login = await client.post("/api/v1/auth/login", data={"username": "fundy", "password": "Password123"})
+            headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
+
+            wrong = await client.put("/api/v1/moex/fund-source/RU000A104KU3", headers=headers, json={"url": "https://investfunds.ru/funds/1/"})
+            assert wrong.status_code == 422 and wrong.json()["detail"] == "isin_mismatch"
+            moex_ep._link_calls.clear()
+            bad = await client.put("/api/v1/moex/fund-source/RU000A104KU3", headers=headers, json={"url": "https://example.com/x"})
+            assert bad.status_code == 422 and bad.json()["detail"] == "bad_link"
+            moex_ep._link_calls.clear()
+            assert (await client.put("/api/v1/moex/fund-source/SBER", headers=headers, json=body)).status_code == 422
+            moex_ep._link_calls.clear()
+
+            linked = await client.put("/api/v1/moex/fund-source/RU000A104KU3", headers=headers, json=body)
+            assert linked.status_code == 200, linked.text
+            assert linked.json()["fund"] == {"state": "found", "page": "https://investfunds.ru/funds/7295/", "done": None, "total": None}
+            assert [d["value"] for d in linked.json()["dividends"]] == [12.5, 12.67]
+            # слишком частые привязки отклоняются
+            assert (await client.put("/api/v1/moex/fund-source/RU000A104KU3", headers=headers, json=body)).status_code == 429
+
+            # теперь выплаты отдаются всем по ISIN (из кэша страницы, без повторного запроса)
+            calls = len(fetched)
+            again = (await client.get("/api/v1/moex/dividends/RU000A104KU3")).json()
+            assert again["fund"]["state"] == "found" and len(again["dividends"]) == 2 and len(fetched) == calls
+    finally:
+        app.dependency_overrides.clear()
+        await engine.dispose()

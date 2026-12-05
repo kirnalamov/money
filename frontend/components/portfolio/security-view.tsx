@@ -18,6 +18,7 @@ import {
   fetchUsDividends,
   type BondInfo,
   type DailyClose,
+  type FundLookup,
   type MoexPayout,
   type PriceHint,
 } from "@/lib/moex";
@@ -28,6 +29,8 @@ import { fmtMoney, fmtNum, signedMoney, signedPct, MINUS } from "@/lib/plutus-fo
 import { SecurityLogo } from "@/components/portfolio/security-logo";
 import { PriceAlertsCard } from "@/components/portfolio/price-alerts-card";
 import { usePriceAlerts } from "@/lib/price-alerts";
+import { useManualPayouts, withManualPayouts } from "@/lib/manual-payouts";
+import { PayoutSourcesCard } from "@/components/portfolio/payout-sources-card";
 import { Bell } from "lucide-react";
 import { AddTransactionDialog } from "@/components/transactions/add-transaction-dialog";
 import type { TradePreset } from "@/components/trading/trade-form";
@@ -137,14 +140,31 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
   const dayChange = prevClose && price ? price - prevClose : null;
 
   // ── выплаты ──────────────────────────────────────────────────
-  const [payouts, setPayouts] = useState<MoexPayout[] | null>(null);
+  const [fetched, setFetched] = useState<MoexPayout[] | null>(null);
+  const [fund, setFund] = useState<FundLookup | undefined>(undefined);
+  const [payoutsTick, setPayoutsTick] = useState(0);
   useEffect(() => {
-    if (cls === "crypto") { setPayouts([]); return; }
+    if (cls === "crypto") { setFetched([]); setFund(undefined); return; }
     let alive = true;
-    const load = currency === "RUB" ? fetchMoexPayouts(symbol).then((r) => r.payouts) : fetchUsDividends(symbol);
-    void load.then((p) => { if (alive) setPayouts(p); });
+    const load = currency === "RUB"
+      ? fetchMoexPayouts(symbol)
+      : fetchUsDividends(symbol).then((p) => ({ payouts: p, fund: undefined as FundLookup | undefined }));
+    void load.then((r) => { if (alive) { setFetched(r.payouts); setFund(r.fund); } });
     return () => { alive = false; };
-  }, [symbol, cls, currency]);
+  }, [symbol, cls, currency, payoutsTick]);
+  // пока страница фонда ищется по каталогу investfunds.ru — переспрашиваем раз в 30 с
+  useEffect(() => {
+    if (fund?.state !== "searching") return;
+    const id = setTimeout(() => setPayoutsTick((n) => n + 1), 30_000);
+    return () => clearTimeout(id);
+  }, [fund]);
+  // ручные выплаты пользователя дополняют найденные (на ту же дату — заменяют)
+  const [manualPref] = useManualPayouts();
+  const manualPayouts = manualPref.items?.[symbol];
+  const payouts = useMemo(
+    () => (fetched === null ? null : withManualPayouts(fetched, manualPayouts, isBond ? "coupon" : "dividend")),
+    [fetched, manualPayouts, isBond]
+  );
 
   // ── моя позиция ──────────────────────────────────────────────
   const qty = held.reduce((s, p) => s + p.quantity, 0);
@@ -686,6 +706,18 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
                 {t("security.ttm_note", "За последние 12 месяцев: {{v}} на бумагу, {{p}} к текущей цене.", { v: fmtMoney(ttm, currency), p: pct(ttmYield) })}
               </span>
             )}
+            {cls !== "cash" && (
+              <PayoutSourcesCard
+                symbol={symbol}
+                currency={currency}
+                fund={fund}
+                onLinked={(r) => {
+                  const today = format(new Date(), "yyyy-MM-dd");
+                  setFund(r.fund || undefined);
+                  setFetched(r.dividends.map((d) => ({ date: d.date, value: d.value, currency: d.currency || "RUB", kind: "dividend" as const, isFuture: d.date > today })));
+                }}
+              />
+            )}
           </section>
         )}
       </div>
@@ -764,7 +796,7 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
         </section>
       </div>
 
-      <p className="m-0 max-w-[760px] text-xs text-[#8D9388]">{t("security.disclaimer", "Котировки и выплаты — из открытых источников (МосБиржа, Smart-Lab, Yahoo), возможны задержки и неточности. Не является инвестиционной рекомендацией.")}</p>
+      <p className="m-0 max-w-[760px] text-xs text-[#8D9388]">{t("security.disclaimer", "Котировки и выплаты — из открытых источников (МосБиржа, Smart-Lab, investfunds.ru, Yahoo), возможны задержки и неточности. Не является инвестиционной рекомендацией.")}</p>
     </div>
   );
 }
