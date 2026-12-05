@@ -1833,11 +1833,11 @@
         "name": "Bullet",
         "en": "Bullet",
         "short": "All maturities around one date",
-        "idea": "All bonds mature around the same date — when you will need the money.",
+        "idea": "All bonds mature around the date you need the money (cash-flow matching). Duration is close to the goal date, so the result depends little on rates.",
         "steps": [
           "Set the target date: a flat, tuition, a large purchase.",
-          "Buy 2–3 issues maturing close to that date.",
-          "Spend the coupons or reinvest them in the same issues."
+          "Buy several issues from different issuers maturing near that date.",
+          "Reinvest the coupons — then duration matches the horizon (immunization)."
         ],
         "fit": "you need the money by a specific date.",
         "pros": [
@@ -1849,15 +1849,35 @@
           "Coupons need somewhere to go"
         ]
       },
+      "income": {
+        "name": "Monthly income",
+        "en": "Income calendar",
+        "short": "Coupons in every month of the year",
+        "idea": "Issues are chosen so their coupons fall in different months: a cash flow that works like a salary.",
+        "steps": [
+          "Take issues with monthly coupons or different payment dates.",
+          "Cover all 12 months without giving up quality or yield.",
+          "Spend the coupons or reinvest them in the same bonds."
+        ],
+        "fit": "you need income every month — for example, on top of a pension.",
+        "pros": [
+          "Even stream of payouts",
+          "Easy to plan a budget"
+        ],
+        "cons": [
+          "Narrower choice of issues",
+          "Yield slightly below the maximum"
+        ]
+      },
       "yield": {
         "name": "Max yield",
         "en": "Yield-max",
-        "short": "Highest YTM within your risk",
-        "idea": "Picks the issues with the highest yield to maturity within the chosen risk level.",
+        "short": "Best risk-adjusted yield",
+        "idea": "Issues are ranked by net yield minus expected default losses, with limits per issuer and on low-grade bonds.",
         "steps": [
-          "Set the acceptable issuer risk level.",
-          "Sort issues by yield to maturity (YTM).",
-          "Cap each issue, for example at 25%."
+          "Set the acceptable issuer risk.",
+          "Compare after-tax yield minus expected losses, not bare YTM.",
+          "Keep at most 10–15% per issuer."
         ],
         "fit": "you accept risk for income and follow the issuers.",
         "pros": [
@@ -1892,8 +1912,12 @@
     },
     "goals": {
       "income": {
-        "label": "Regular income",
-        "why": "Equal rungs give a steady coupon stream and return part of the money every year."
+        "label": "Income every month",
+        "why": "Coupons from different issues fall in different months — payouts like a salary."
+      },
+      "steady": {
+        "label": "Don't guess rates",
+        "why": "Equal rungs return part of the money every year at an average rate, without trying to time the market."
       },
       "date": {
         "label": "Money by a set date",
@@ -1942,10 +1966,6 @@
         "The average time to get your money back, in years. Shows how much the price falls when rates rise: duration 3 ≈ −3% per +1 pp."
       ],
       [
-        "Listing level",
-        "The exchange's requirements for the issuer: level one is the strictest. We use it instead of a credit rating, which public data lacks."
-      ],
-      [
         "Floater",
         "A bond with a floating coupon tied to the key rate or RUONIA."
       ],
@@ -1964,6 +1984,34 @@
       [
         "High-yield bonds",
         "Bonds of small issuers. Higher yield, but higher default risk too."
+      ],
+      [
+        "Spread to the curve",
+        "The gap between a bond's yield and the OFZ yield of the same duration (the exchange's zero-coupon curve). The wider it is, the more the market worries about the issuer."
+      ],
+      [
+        "Market-implied rating",
+        "Our AAA…B estimate from the spread to the curve. Not an agency rating: public exchange data has no ratings."
+      ],
+      [
+        "Expected losses",
+        "Default probability of the grade × loss given default (about 75% of face value). Subtracted from the yield to compare high-yield and safe bonds fairly."
+      ],
+      [
+        "Net yield",
+        "Yield after personal income tax (accrued interest paid reduces the tax on the coupon), broker fee and bid/ask spread."
+      ],
+      [
+        "Long-term holding exemption",
+        "Hold a bond for 3+ years and there's no tax on the gain at redemption or sale (within a limit)."
+      ],
+      [
+        "Break-even inflation",
+        "The inflation the market prices into OFZ-IN linkers. If actual inflation is higher, the linker beats a regular OFZ."
+      ],
+      [
+        "Immunization",
+        "Matching portfolio duration to the horizon: the price drop when rates rise is offset by reinvesting coupons at better rates."
       ]
     ]
   },
@@ -1973,7 +2021,7 @@
     "basket_title": "{{s}} for {{h}}",
     "buy_hint": "Buy straight from a row — the trade dialog opens",
     "calendar": "Coupons over 12 months",
-    "calendar_note": "{{total}} a year{{tax}}, payouts in {{n}} of 12 months. Floaters use the current coupon.",
+    "calendar_note": "{{total}} a year{{tax}}, payouts in {{n}} of 12 months. Floater coupons are estimates.",
     "chooser": "Which strategy to choose",
     "col": {
       "bond": "Bond",
@@ -1981,7 +2029,11 @@
       "maturity": "Maturity",
       "price": "Price",
       "qty": "Qty",
-      "sum": "Amount"
+      "sum": "Amount",
+      "net": "Net",
+      "net_hint": "After tax and costs; below — adjusted for default risk",
+      "spread": "Spread",
+      "spread_hint": "Premium over the OFZ yield of the same duration (zero-coupon curve)"
     },
     "compare": "Compare all strategies",
     "comparison": "Comparison",
@@ -2001,7 +2053,7 @@
       "floater": "Floater",
       "linker": "Linker"
     },
-    "disclaimer": "Prices and yields — Moscow Exchange{{time}}. Open data has no credit ratings: risk is estimated from issuer type, listing level and spread to OFZ. The basket is an example calculation, not personal investment advice. Check the issuer, puts and amortization before buying.",
+    "disclaimer": "Prices, yields and the OFZ zero-coupon curve — Moscow Exchange{{time}}. Ratings are market-implied from the spread to the curve, not agency ratings; default probabilities are rough guides from Russian market history. The basket is an example calculation, not personal investment advice. Check the issuer, put dates and financials before buying.",
     "empty_text": "Raise the risk level, drop the coupon or frequency filter, or extend the horizon.",
     "empty_title": "Nothing matches these settings",
     "failed": "Couldn't load bonds from Moscow Exchange. Try reloading the page later.",
@@ -2024,7 +2076,6 @@
     "kpi": {
       "aci": "Accrued interest paid",
       "aci_note": "comes back with the next coupons",
-      "before_tax": "before tax {{v}}",
       "coupons": "Coupons per year",
       "coupons_net": "Coupons per year after tax",
       "dur_high": "high rate sensitivity",
@@ -2032,32 +2083,48 @@
       "dur_mid": "medium sensitivity",
       "duration": "Duration",
       "left": "Left in the account",
-      "left_note": "after rounding to whole bonds",
-      "no_tax": "before tax",
-      "pay_months": "payouts in {{n}} of 12 months",
-      "per_month": "Average per month",
-      "ytm": "Yield to maturity",
-      "ytm_note": "average, weighted by amount"
+      "ytm": "Exchange yield",
+      "ytm_note": "to maturity or put date, before tax",
+      "net": "Net yield",
+      "net_note": "after tax, commission and spread",
+      "net_note_notax": "after commission and spread",
+      "exp": "Risk-adjusted",
+      "exp_note": "minus expected losses of {{v}} pp",
+      "exp_none": "OFZ default risk not counted",
+      "horizon": "In {{h}}",
+      "horizon_note": "if payouts are reinvested",
+      "per_month_note": "≈ {{v}} a month, payouts in {{n}} of 12",
+      "issuers": "Issuers",
+      "issuers_note": "max {{share}} — {{name}}",
+      "issuers_ofz": "government only",
+      "fees_note": "buying costs ≈ {{v}}"
     },
-    "level": "listing level {{n}}",
     "loading": "Loading bonds from Moscow Exchange…",
     "maturities": "When the money comes back: face value repaid by year",
     "mln": "M",
     "note": {
-      "barbell": "Half goes into short issues up to 1.5 years, half into the longest ones within the horizon.",
+      "barbell": "Half goes into short issues (liquidity and reinvesting at new rates), half into long ones within the horizon.",
       "barbell_miss": "Only one side of the barbell was found — loosen the filters or extend the horizon.",
-      "bullet": "Issues mature near the end of the horizon — the money comes back in one sum in {{h}}.",
+      "bullet": "Maturities line up with the end of the horizon ({{h}}): the money comes back by your date without selling on the market.",
       "bullet_fallback": "No issues maturing around {{h}} — the longest available ones were taken.",
-      "ladder": "The money is split into equal rungs maturing in different years — part of it comes back every year.",
+      "ladder": "The money is split into equal rungs maturing in different years — part of it comes back every year and is reinvested at current rates.",
       "ladder_miss": "No suitable issue for {{miss}} of {{total}} rungs — the amount is spread over the rest.",
-      "offer": "For issues with a put date the term runs to the put date.",
-      "protect": "Floaters and linkers: the coupon follows the rate or the face value grows with inflation, so the price moves less.",
+      "protect": "Floaters (the coupon follows the rate) and OFZ-IN linkers (face value grows with inflation) plus short OFZ: the price barely reacts to rates.",
       "protect_ctype": "The coupon type filter doesn't apply to this strategy.",
       "protect_long": "Some issues mature after the horizon — they would have to be sold on the exchange at market price.",
-      "risk_high": "The basket includes high-yield issues: check the issuer before buying.",
+      "risk_high": "{{share}}% of the basket is in BB and B bonds: higher yield, but a real default risk. Check the issuers.",
       "risk_safe": "OFZ only — minimal default risk.",
       "too_small": "The amount isn't enough for a single lot — increase it or choose another strategy.",
-      "yield": "The issues with the highest yield to maturity within the chosen risk were taken."
+      "yield": "The issues with the highest after-tax yield adjusted for default risk were taken — not just the highest YTM.",
+      "income": "Issues are chosen so their coupons fall in different months: payouts in {{n}} of 12 months.",
+      "income_gaps": "{{n}} months have no payouts — add money or allow more issues.",
+      "caps": "Diversification: at most {{issuer}}% per issuer and {{corp}}% in corporate bonds.",
+      "concentrated": "The amount is small, so {{name}} takes {{share}}% — above the limit. Increase the amount for better diversification.",
+      "offer_put": "{{count}} issues have a put date: term and yield run to it, and you can sell the bonds back on that date.",
+      "offer_call": "{{count}} issues have a call date: the issuer may redeem them early, the yield runs to that date.",
+      "floater_est": "Future floater coupons are unknown: cash flows are set to match the Moscow Exchange market yield.",
+      "linker_real": "OFZ-IN face value is indexed to inflation — the calculation uses the break-even inflation the market prices in now.",
+      "ldv": "{{count}} issues run 3+ years: no tax on the discount at maturity (long-term holding exemption)."
     },
     "offer": "put date",
     "ofz": "OFZ",
@@ -2067,23 +2134,18 @@
     "pros": "Pros",
     "risk": "Risk level",
     "risk_opt": {
-      "agr": {
-        "label": "High yield",
-        "note": "Including high-yield bonds, excluding defaults"
-      },
-      "bal": {
-        "label": "Moderate",
-        "note": "OFZ and large level-1 listed issuers"
-      },
       "safe": {
         "label": "Safe",
         "note": "OFZ only"
+      },
+      "bal": {
+        "label": "Moderate",
+        "note": "OFZ and issuers rated A or higher; corporates up to {{corp}}%, up to {{issuer}}% per issuer"
+      },
+      "agr": {
+        "label": "High yield",
+        "note": "Down to B, no defaulted bonds; BB and B up to {{low}}%, up to {{issuer}}% per issuer"
       }
-    },
-    "risk_short": {
-      "high": "high yield",
-      "moderate": "moderate",
-      "safe": "safe"
     },
     "strategies_crumb": "Strategies",
     "strategies_subtitle": "Each method in brief: how it works, who it suits and what you risk. Pick a goal and we'll suggest a strategy.",
@@ -2091,10 +2153,10 @@
     "strategy": "Strategy",
     "strategy_hint": "The strategy decides how the money is spread across maturities",
     "subtitle": "Set the amount, horizon and risk, pick a strategy — we'll show a matching basket, its yield and payout schedule.",
-    "sum_note": "Amount = quantity × (price + accrued interest). Left after rounding to whole bonds: {{v}}.",
+    "sum_note": "Amount = quantity × (price + accrued interest + fee and spread). Left over after rounding to whole lots: {{v}}.",
     "summary": "Basket summary",
     "tax": "Account for {{p}}% income tax",
-    "tax_note": "Coupon income after tax",
+    "tax_note": "On coupons and discount, net of accrued interest paid, with the 3-year exemption; broker fee {{c}}%",
     "ths": "K",
     "title": "Bond picker",
     "what_matters": "What matters most to you?",
@@ -2105,6 +2167,28 @@
     "your_choice": "Your pick",
     "yr_short": "yr",
     "per_year_one": "once a year",
-    "per_year_other": "{{count}} times a year"
+    "per_year_other": "{{count}} times a year",
+    "rating_sov": "Government debt",
+    "rating_hint": "Market-implied from the spread to OFZ, default probability ≈ {{pd}}% a year",
+    "offer_call": "call date",
+    "credit": "Credit profile",
+    "corp_share": "Corporates",
+    "avg_spread": "Average spread to OFZ",
+    "exp_loss": "Expected losses",
+    "exp_loss_v": "{{v}} pp a year",
+    "rate_dur": "Rate sensitivity",
+    "rate_dur_v": "{{v}}% per 1 pp",
+    "stress": "Stress test: if the largest issuer ({{name}}) defaults, the loss is ≈ {{loss}} — {{share}} of the basket (recovery ~{{rec}}% of face value).",
+    "scen": {
+      "title": "If rates change",
+      "note": "A shift of the OFZ curve today: how the basket's price moves right away and the yield by the end of the horizon if payouts are reinvested at the new rate.",
+      "shift": "Rates",
+      "price": "Price now",
+      "horizon": "Yield over {{h}}",
+      "flat": "unchanged",
+      "pp": "{{v}} pp",
+      "short": "Duration is shorter than the horizon: if rates rise, the result is even better as payouts are reinvested higher. The risk is falling rates.",
+      "matched": "Duration is close to the horizon: the price drop and the reinvestment gain nearly offset each other (immunization)."
+    }
   }
 }

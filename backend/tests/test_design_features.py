@@ -124,24 +124,65 @@ def test_security_search_ranking_and_merge(monkeypatch):
 def test_bond_universe_risk_levels(monkeypatch):
     from app.services import bond_screener as bs
 
-    def row(secid, kind, ytm, level=1, ctype="fixed"):
-        return {"secid": secid, "name": secid, "kind": kind, "list_level": level, "coupon_type": ctype, "ytm": ytm, "volume_today": 1000.0}
+    def row(secid, kind, ytm, level=1, ctype="fixed", dur=365):
+        return {
+            "secid": secid, "name": secid, "kind": kind, "list_level": level, "coupon_type": ctype, "ytm": ytm,
+            "volume_today": 1000.0, "duration_days": dur, "maturity": "2030-01-01", "offer_date": None, "coupon_period": 182,
+        }
 
     async def fake_board(client, board):
         if board == "TQOB":
-            return [row("OFZ1", "ofz", 15.0), row("OFZ2", "ofz", 16.0), row("OFZ3", "ofz", 17.0)]
+            return [row("OFZ1", "ofz", 15.0), row("OFZ2", "ofz", 16.0, dur=1825)]
         return [
-            row("CORP1", "corp", 19.0),
-            row("CORP2", "corp", 19.0, level=3),
-            row("CORP3", "corp", 30.0),
-            row("JUNK", "corp", 80.0, level=3),
-            {**row("DEAD", "corp", 18.0), "volume_today": 0.0},
+            row("CORP1", "corp", 15.8),  # спред 0,8 к КБД 15% → AAA
+            row("CORP2", "corp", 18.0, level=3),  # спред 3 → A, но 3-й уровень листинга → «доходный»
+            row("CORP3", "corp", 21.0),  # спред 6 → BBB
+            row("FLOAT", "corp", 17.0, ctype="floater", dur=900),  # флоатер сравнивается с короткой ставкой 14%
+            row("JUNK", "corp", 80.0, level=3),  # выше потолка доходности — исключается
+            row("DIST", "corp", 34.0),  # спред 19 → B
+            {**row("DEAD", "corp", 18.0), "volume_today": 0.0},  # без оборота — исключается
         ]
 
+    async def fake_curve(client):
+        return [(0.25, 14.0), (1.0, 15.0), (5.0, 17.0)], "2026-12-04"
+
+    async def fake_issuers(client):
+        return {"CORP1": (7, 'Публичное акционерное общество "Пример"')}
+
     monkeypatch.setattr(bs, "_board", fake_board)
+    monkeypatch.setattr(bs, "_curve", fake_curve)
+    monkeypatch.setattr(bs, "_issuer_map", fake_issuers)
     bs._cache.update(at=0.0, rows=[])
-    risk = {r["secid"]: r["risk"] for r in asyncio.run(bs.get_bond_universe())["bonds"]}
-    assert risk == {"OFZ1": "safe", "OFZ2": "safe", "OFZ3": "safe", "CORP1": "moderate", "CORP2": "high", "CORP3": "high"}
+    universe = asyncio.run(bs.get_bond_universe())
+    rows = {r["secid"]: r for r in universe["bonds"]}
+    assert set(rows) == {"OFZ1", "OFZ2", "CORP1", "CORP2", "CORP3", "FLOAT", "DIST"}
+    assert {k: r["rating"] for k, r in rows.items()} == {
+        "OFZ1": "SOV", "OFZ2": "SOV", "CORP1": "AAA", "CORP2": "A", "CORP3": "BBB", "FLOAT": "A", "DIST": "B",
+    }
+    assert {k: r["risk"] for k, r in rows.items()} == {
+        "OFZ1": "safe", "OFZ2": "safe", "CORP1": "moderate", "CORP2": "high", "CORP3": "high", "FLOAT": "moderate", "DIST": "high",
+    }
+    assert rows["CORP1"]["spread"] == 0.8 and rows["CORP1"]["g_yield"] == 15.0
+    assert rows["OFZ2"]["g_yield"] == 17.0  # дюрация 5 лет → точка КБД 5 лет
+    assert rows["CORP1"]["issuer"] == "Пример" and rows["CORP1"]["issuer_id"] == "7"
+    assert rows["CORP3"]["issuer_id"] == "n:corp"  # без справочника — по названию выпуска
+    assert rows["DIST"]["pd"] > rows["CORP3"]["pd"] > rows["CORP1"]["pd"] > 0
+    assert universe["curve"][0] == {"t": 0.25, "y": 14.0} and universe["lgd"] == bs.LGD
+
+
+def test_bond_helpers():
+    from app.services import bond_screener as bs
+
+    curve = [(1.0, 10.0), (3.0, 14.0)]
+    assert bs.curve_yield(curve, 0.5) == 10.0
+    assert bs.curve_yield(curve, 2.0) == 12.0
+    assert bs.curve_yield(curve, 9.0) == 14.0
+    assert bs.implied_rating(-0.5)[0] == "AAA"
+    assert bs.implied_rating(11.5)[0] == "B"
+    assert bs.implied_rating(25.0)[0] == "D"
+    assert bs.short_issuer("Банк ВТБ (публичное акционерное общество)") == "Банк ВТБ"
+    assert bs.short_issuer("ПАО Газпром нефть") == "Газпром нефть"
+    assert bs._issuer_stem("ГТЛК 1P-05") == "ГТЛК"
 
 
 

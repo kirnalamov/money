@@ -10,9 +10,10 @@ import { cn } from "@/lib/utils";
 const ACCENT = "#C6F24E";
 const card = "rounded-[20px] border border-[#232721] bg-[#151714]";
 
-type Goal = "income" | "date" | "flex" | "max" | "safe";
+type Goal = "income" | "steady" | "date" | "flex" | "max" | "safe";
 const GOALS: { id: Goal; strategy: Strategy }[] = [
-  { id: "income", strategy: "ladder" },
+  { id: "income", strategy: "income" },
+  { id: "steady", strategy: "ladder" },
   { id: "date", strategy: "bullet" },
   { id: "flex", strategy: "barbell" },
   { id: "max", strategy: "yield" },
@@ -23,6 +24,7 @@ const RATES: Record<Strategy, number[]> = {
   ladder: [2, 2, 3, 2, 3],
   barbell: [2, 1, 2, 3, 2],
   bullet: [2, 2, 2, 1, 3],
+  income: [2, 2, 3, 2, 2],
   yield: [3, 1, 2, 1, 3],
   protect: [2, 3, 1, 2, 2],
 };
