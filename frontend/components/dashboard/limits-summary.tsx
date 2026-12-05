@@ -1,62 +1,72 @@
 "use client";
 
+import Link from "next/link";
 import { useTranslation } from "react-i18next";
 import { useStore } from "@/lib/store";
-import { formatCurrency, convertCurrency } from "@/lib/utils";
+import { cn, formatCurrency, convertCurrency } from "@/lib/utils";
 
-// Categories are now fetched from store with their colors
+/** Colour for a limit's usage: green → amber at 80% → red when over. */
+export function limitTone(ratio: number) {
+  if (ratio >= 1) return { bar: "bg-red-500 dark:bg-[#F87171]", text: "text-red-600 dark:text-[#F87171]" };
+  if (ratio >= 0.8) return { bar: "bg-amber-500 dark:bg-[#FBBF24]", text: "text-amber-600 dark:text-[#FBBF24]" };
+  return { bar: "bg-emerald-500 dark:bg-[#6EE7A0]", text: "text-emerald-600 dark:text-[#6EE7A0]" };
+}
 
 export function LimitsSummary() {
   const { t } = useTranslation();
-  const { limits, transactions, defaultCurrency, categories } = useStore();
+  const { limits, transactions, defaultCurrency } = useStore();
+
+  const now = new Date();
+  const monthly = limits.filter((limit) => limit.period === "monthly");
 
   return (
-    <div className="rounded-xl border glass-card premium-gradient text-card-foreground shadow-lg px-4 py-3 transition-all duration-300 hover:shadow-xl">
-      <h3 className="font-semibold leading-none tracking-tight mb-3">{t("dashboard.charts.monthly_limits")}</h3>
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-        {limits.filter(limit => limit.period === 'monthly').map((limit) => {
-
-          // Calculate dynamically from current month's transactions
-          const currentMonth = new Date().getMonth();
-          const currentYear = new Date().getFullYear();
-
-          const matchingTransactions = transactions.filter(t =>
-            t.type === 'expense' &&
-            t.category === limit.category &&
-            new Date(t.date).getMonth() === currentMonth &&
-            new Date(t.date).getFullYear() === currentYear
-          );
-
-          const calculatedSpent = matchingTransactions.reduce((acc, tx) => {
-            return acc + convertCurrency(tx.amount, tx.currency, defaultCurrency);
-          }, 0);
-
-          const convertedLimit = convertCurrency(limit.amount, limit.currency, defaultCurrency);
-          const percentage = convertedLimit > 0 ? Math.min(100, (calculatedSpent / convertedLimit) * 100) : 0;
-          
-          // Try to find category in store for color
-          const storeCategory = categories.find(c => c.name === limit.category);
-          const categoryColor = storeCategory?.color || "#10b981"; // Fallback to green
-
-          return (
-            <div key={limit.id} className="p-2 border rounded-lg bg-background/50">
-              <div className="flex justify-between items-center mb-1">
-                <span className="font-medium text-sm truncate max-w-[100px] pr-2">{t(limit.category)}</span>
-                <span className="text-xs text-muted-foreground whitespace-nowrap">{Math.round(percentage)}%</span>
-              </div>
-              <div className="h-2 w-full bg-secondary/50 rounded-full overflow-hidden">
-                <div
-                  className="h-full"
-                  style={{ width: `${percentage}%`, backgroundColor: categoryColor }}
-                />
-              </div>
-              <div className="mt-1 text-xs text-muted-foreground flex justify-between items-center">
-                <span>{formatCurrency(calculatedSpent, defaultCurrency)} / {formatCurrency(convertedLimit, defaultCurrency)}</span>
-              </div>
-            </div>
-          );
-        })}
+    <section aria-label={t("dashboard.charts.monthly_limits")} className="rounded-[20px] border bg-card px-6 py-[22px]">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-base font-semibold">{t("dashboard.charts.monthly_limits")}</h2>
+        <Link href="/limits" className="text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground">
+          {t("dashboard.all_link")}
+        </Link>
       </div>
-    </div>
+
+      {monthly.length === 0 ? (
+        <p className="mt-3 text-[13px] text-muted-foreground">{t("limits.no_limits")}</p>
+      ) : (
+        <div className="mt-3.5 flex flex-col gap-4">
+          {monthly.map((limit) => {
+            const spent = transactions
+              .filter((tx) => {
+                const d = new Date(tx.date);
+                return (
+                  tx.type === "expense" &&
+                  tx.category === limit.category &&
+                  d.getMonth() === now.getMonth() &&
+                  d.getFullYear() === now.getFullYear()
+                );
+              })
+              .reduce((acc, tx) => acc + convertCurrency(tx.amount, tx.currency, defaultCurrency), 0);
+            const cap = convertCurrency(limit.amount, limit.currency, defaultCurrency);
+            const ratio = cap > 0 ? spent / cap : 0;
+            const tone = limitTone(ratio);
+            const left = cap - spent;
+            return (
+              <div key={limit.id}>
+                <div className="flex justify-between gap-3 text-[13.5px]">
+                  <span className="truncate font-semibold">{t(limit.category)}</span>
+                  <span className={cn("font-bold tabular-nums", tone.text)}>{Math.round(ratio * 100)}%</span>
+                </div>
+                <div className="mt-1.5 h-2 overflow-hidden rounded bg-input">
+                  <div className={cn("h-full", tone.bar)} style={{ width: `${Math.min(100, ratio * 100)}%` }} />
+                </div>
+                <div className={cn("mt-1.5 text-[12.5px] tabular-nums", left < 0 ? tone.text : "text-muted-foreground")}>
+                  {left >= 0
+                    ? t("dashboard.limit_left", { amount: formatCurrency(left, defaultCurrency), cap: formatCurrency(cap, defaultCurrency) })
+                    : t("dashboard.limit_over", { amount: formatCurrency(-left, defaultCurrency) })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
   );
 }

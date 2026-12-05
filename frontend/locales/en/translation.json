@@ -38,7 +38,8 @@
       "empty": "No recurring expenses set.",
       "pay_title": "Pay",
       "pay_description": "This will create a transaction and mark this bill as paid for the current month.",
-      "pay_with_transaction": "Pay (Create Transaction)"
+      "pay_with_transaction": "Pay (Create Transaction)",
+      "mark_paid": "Mark {{name}} as paid"
     },
     "kpi": {
       "cash_balance": "Cash Balance",
@@ -94,9 +95,45 @@
       "new_expense": "Expense",
       "add_income": "Income",
       "transfer": "Transfer",
-      "set_goal": "Save"
+      "set_goal": "Save",
+      "title": "Quick actions",
+      "new_expense_sub": "Record a purchase",
+      "add_income_sub": "Salary, refund, gift",
+      "transfer_sub": "Between your accounts",
+      "set_goal_sub": "Save for something"
     },
-    "recent_transactions": "Recent Transactions"
+    "recent_transactions": "Recent Transactions",
+    "subtitle": "Your finances in one place",
+    "period": "Period",
+    "more_link": "Details →",
+    "see_all": "See all →",
+    "all_link": "All →",
+    "no_expenses": "No expenses in this period",
+    "no_recent": "No transactions yet",
+    "more_transactions": "{{count}} more transactions",
+    "more_transactions_one": "{{count}} more transaction",
+    "more_transactions_other": "{{count}} more transactions",
+    "goals_empty": "No goals yet. Start saving for something.",
+    "goal_of": "{{current}} of {{target}}",
+    "limit_left": "{{amount}} left of {{cap}}",
+    "limit_over": "Over by {{amount}}",
+    "hero": {
+      "cash_sub": "Cards and cash",
+      "invested_sub": "{{count}} positions",
+      "invested_sub_one": "{{count}} position",
+      "invested_sub_other": "{{count}} positions",
+      "brokerage_cash": "Brokerage cash",
+      "brokerage_sub": "Uninvested",
+      "month_net": "This month:",
+      "month_net_hint": "income minus expenses",
+      "composition": "What your capital is made of"
+    },
+    "month_summary": {
+      "title": "{{month}} summary",
+      "saved": "You kept {{pct}}% of income",
+      "overspent": "Spending is above income",
+      "empty": "No income or expenses yet this month"
+    }
   },
   "transactions": {
     "title": "Transactions",
@@ -375,6 +412,27 @@
       "member_since": "Member since {{date}}",
       "placeholder_name": "Your Name",
       "placeholder_bio": "Saving for a dream home 🏠"
+    }
+  },
+  "nav": {
+    "main_menu": "Main menu",
+    "analytics": "Analytics",
+    "profile": "Profile",
+    "my_profile": "My profile",
+    "admin": "Administrator",
+    "more": "More",
+    "group_money": "Money",
+    "group_app": "App",
+    "desc": {
+      "overview": "Your finances at a glance",
+      "analytics": "Where the money goes",
+      "transactions": "Income, expenses, transfers",
+      "portfolio": "Stocks, funds, bonds, crypto",
+      "savings": "Goals and progress",
+      "limits": "Monthly spending caps",
+      "accounts": "Cards, cash and brokerage",
+      "settings": "Theme, language, currency",
+      "profile": "Your stats and account"
     }
   }
 }

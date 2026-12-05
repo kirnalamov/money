@@ -3,89 +3,76 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
-import LogoutButton from "@/components/auth/logout-button";
 import { cn } from "@/lib/utils";
-import {
-  LayoutDashboard,
-  ArrowRightLeft,
-  Briefcase,
-  PiggyBank,
-  Gauge,
-  Settings,
-  Wallet,
-  User
-} from "lucide-react";
+import { Wallet } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { NAV_ITEMS, isActivePath } from "./nav-items";
 
 export function Sidebar() {
   const pathname = usePathname();
   const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
 
-  const navItems = [
-    { name: t("common.overview"), href: "/", icon: LayoutDashboard },
-    { name: t("common.transactions"), href: "/transactions", icon: ArrowRightLeft },
-    { name: t("common.portfolio"), href: "/portfolio", icon: Briefcase },
-    { name: t("common.savings"), href: "/savings", icon: PiggyBank },
-    { name: t("common.limits"), href: "/limits", icon: Gauge },
-    { name: t("accounts.title"), href: "/accounts", icon: Wallet },
-    { name: "My Profile", href: "/profile", icon: User },
-    { name: t("common.settings"), href: "/settings", icon: Settings },
-  ];
+  const displayName = user?.full_name || user?.username || "";
+  const profileActive = isActivePath(pathname, "/profile");
 
   return (
-    <div className="hidden border-r bg-card md:flex md:w-64 md:flex-col md:fixed md:inset-y-0 z-50">
-      <div className="flex flex-col flex-grow pt-5 overflow-y-auto">
-        <div className="flex items-center flex-shrink-0 px-6 mb-8">
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center mr-3">
-            <Wallet className="h-6 w-6 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold text-primary">Plutus</h1>
-        </div>
-        <div className="flex flex-col flex-grow px-4 space-y-1">
-          {navItems.map((item) => {
-            const isActive = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={cn(
-                  "group flex items-center px-3 py-2 text-sm font-medium rounded-md transition-all relative",
-                  "focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 focus:ring-offset-background",
-                  isActive
-                    ? "bg-primary/10 text-primary before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-primary before:rounded-r"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
-              >
-                <item.icon
-                  className={cn(
-                    "mr-3 h-5 w-5 flex-shrink-0 transition-colors",
-                    isActive ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
-                  )}
-                  aria-hidden="true"
-                />
-                {item.name}
-              </Link>
-            );
-          })}
-        </div>
+    <aside className="fixed inset-y-0 z-50 hidden w-[232px] flex-col gap-7 overflow-y-auto border-r bg-background px-4 pb-5 pt-7 md:flex">
+      <Link href="/" className="flex items-center gap-3 px-2 focus-visible:outline-none">
+        <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-primary text-primary-foreground">
+          <Wallet className="h-5 w-5" strokeWidth={2} />
+        </span>
+        <span className="text-[19px] font-bold tracking-tight">Plutus</span>
+      </Link>
 
-        {/* User Info & Logout */}
-        {isAuthenticated && user && (
-          <div className="p-4 mt-auto border-t space-y-2">
-            <div className="px-3 pb-2">
-              <p className="text-sm font-medium truncate">{user.full_name || user.username}</p>
-              <p className="text-xs text-muted-foreground truncate">{user.email}</p>
-              {user.is_superuser && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary mt-1">
-                  Admin
-                </span>
+      <nav aria-label={t("nav.main_menu")} className="flex flex-col gap-0.5">
+        {NAV_ITEMS.map((item) => {
+          const active = isActivePath(pathname, item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex items-center gap-3 rounded-[10px] px-3 py-2.5 text-sm transition-colors",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                active
+                  ? "bg-secondary font-semibold text-foreground shadow-[inset_3px_0_0_hsl(var(--primary))]"
+                  : "font-medium text-muted-foreground hover:bg-card hover:text-foreground"
               )}
-            </div>
-            <LogoutButton />
-          </div>
-        )}
-      </div>
-    </div>
+            >
+              <item.icon
+                className={cn("h-[18px] w-[18px] flex-none", active && "text-primary")}
+                strokeWidth={1.8}
+                aria-hidden="true"
+              />
+              <span>{t(item.labelKey)}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {isAuthenticated && user && (
+        <Link
+          href="/profile"
+          aria-current={profileActive ? "page" : undefined}
+          className={cn(
+            "mt-auto flex items-center gap-3 rounded-xl border bg-card p-3 transition-colors hover:bg-secondary",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            profileActive && "border-primary/40"
+          )}
+        >
+          <span className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-full bg-primary font-bold text-primary-foreground">
+            {displayName.slice(0, 1).toUpperCase() || "?"}
+          </span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate text-[13.5px] font-semibold">{displayName}</span>
+            <span className="truncate text-xs text-muted-foreground">
+              {user.is_superuser ? t("nav.admin") : t("nav.my_profile")}
+            </span>
+          </span>
+        </Link>
+      )}
+    </aside>
   );
 }

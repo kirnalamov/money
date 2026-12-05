@@ -221,18 +221,18 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
 
     // "Yellow border" logic: +/- 1000 threshold for neutral/stable
     // Make updates more responsive by checking absolute difference
-    if (Math.abs(diff) <= 1000) return '#FFB300'; // Amber/Yellow (Stable)
-    if (diff > 0) return 'hsl(142, 76%, 36%)'; // Green (Gain)
-    return '#ef4444'; // Red (Loss)
+    if (Math.abs(diff) <= 1000) return '#FBBF24'; // Amber/Yellow (Stable)
+    if (diff > 0) return '#6EE7A0'; // Green (Gain)
+    return '#F87171'; // Red (Loss)
   }, [data]);
 
   const accountColors = [
     'hsl(var(--primary))',
-    '#2979FF', // Blue
-    '#FFB300', // Amber
-    '#F44336', // Red
-    '#AB47BC', // Purple
-    '#00C853', // Green
+    '#7DB5FF', // Blue
+    '#FBBF24', // Amber
+    '#F87171', // Red
+    '#C4A1FF', // Purple
+    '#6EE7A0', // Green
   ];
 
 
@@ -240,22 +240,22 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
   return (
     <div
       onClick={() => router.push("/analytics")}
-      className="rounded-xl border glass-card premium-gradient h-[350px] md:h-full md:min-h-[350px] flex flex-col transition-all duration-200 hover:shadow-lg cursor-pointer group"
+      className="flex h-[360px] min-w-0 cursor-pointer flex-col rounded-[20px] border bg-card transition-colors hover:border-muted-foreground/30 md:h-full md:min-h-[380px]"
     >
-      <div className="p-6 pb-0 mb-4">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between mb-2 gap-4">
+      <div className="px-6 pt-6 pb-0 mb-4">
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
           <div className="flex-1">
-            <h3 className="font-semibold leading-none tracking-tight text-lg">{t("dashboard.charts.net_worth_title")}</h3>
-            <p className="text-sm text-muted-foreground mt-1.5">
+            <h2 className="text-base font-semibold leading-tight">{t("dashboard.charts.net_worth_title")}</h2>
+            <p className="mt-1 text-[12.5px] text-muted-foreground">
               {dateRange?.from ?
                 `${format(dateRange.from, 'dd.MM.yyyy', { locale })} - ${dateRange.to ? format(dateRange.to, 'dd.MM.yyyy', { locale }) : '...'}`
                 : t("dashboard.charts.net_worth_subtitle")}
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-1.5" onClick={(e) => e.stopPropagation()}>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-8 w-8">
+                <Button variant="outline" size="icon" className="h-9 w-9 rounded-[10px] text-muted-foreground">
                   <Filter className="h-4 w-4" />
                   <span className="sr-only">{t("dashboard.charts.filter_accounts")}</span>
                 </Button>
@@ -279,7 +279,7 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
             </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-8 w-8">
+                <Button variant="outline" size="icon" className="h-9 w-9 rounded-[10px] text-muted-foreground">
                   <Layers className="h-4 w-4" />
                   <span className="sr-only">{displayMode === 'combined' ? t("dashboard.charts.mode_combined") : t("dashboard.charts.mode_separate")}</span>
                 </Button>
@@ -301,7 +301,7 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
             </DropdownMenu>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" className="h-8 w-8">
+                <Button variant="outline" size="icon" className="h-9 w-9 rounded-[10px] text-muted-foreground">
                   <Settings className="h-4 w-4" />
                   <span className="sr-only">{t("dashboard.charts.chart_style")}</span>
                 </Button>
@@ -350,7 +350,7 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
                   })
                 )}
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <CartesianGrid strokeDasharray="4 4" stroke="hsl(var(--border))" vertical={false} />
               <XAxis
                 dataKey="date"
                 stroke="hsl(var(--muted-foreground))"
@@ -379,7 +379,7 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
                 width={40}
               />
               <Tooltip
-                contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--input))', borderRadius: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}
                 itemStyle={{ color: 'hsl(var(--foreground))' }}
                 formatter={(value: number, name: string) => {
                   if (displayMode === 'combined') {
@@ -450,7 +450,7 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
                   })
                 )}
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <CartesianGrid strokeDasharray="4 4" stroke="hsl(var(--border))" vertical={false} />
               <XAxis
                 dataKey="date"
                 stroke="hsl(var(--muted-foreground))"
@@ -479,7 +479,7 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
                 width={40}
               />
               <Tooltip
-                contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--input))', borderRadius: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}
                 itemStyle={{ color: 'hsl(var(--foreground))' }}
                 formatter={(value: number, name: string) => {
                   if (displayMode === 'combined') {
@@ -525,7 +525,7 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
           )}
           {chartType === 'line' && (
             <LineChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+              <CartesianGrid strokeDasharray="4 4" stroke="hsl(var(--border))" vertical={false} />
               <XAxis
                 dataKey="date"
                 stroke="hsl(var(--muted-foreground))"
@@ -554,7 +554,7 @@ export function NetWorthChart({ dateRange }: NetWorthChartProps) {
                 width={40}
               />
               <Tooltip
-                contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                contentStyle={{ backgroundColor: 'hsl(var(--background))', borderColor: 'hsl(var(--input))', borderRadius: '12px', boxShadow: '0 8px 24px rgba(0,0,0,0.4)' }}
                 itemStyle={{ color: 'hsl(var(--foreground))' }}
                 formatter={(value: number, name: string) => {
                   if (displayMode === 'combined') {

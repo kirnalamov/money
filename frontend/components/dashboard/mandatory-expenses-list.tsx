@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { formatCurrency, cn } from "@/lib/utils";
 import { useStore } from "@/lib/store";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Check, MoreHorizontal } from "lucide-react";
 import { isSameMonth, parseISO } from "date-fns";
 import { RecurringExpense } from "@/types";
@@ -22,7 +21,6 @@ import {
     DropdownMenuItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Checkbox } from "@/components/ui/checkbox";
 import { useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -62,61 +60,56 @@ export function MandatoryExpensesList() {
     });
 
     return (
-        <Card className="h-full">
-            <CardHeader className="py-3 px-4">
-                <CardTitle className="text-base font-semibold">{t('dashboard.mandatory_expenses.title')}</CardTitle>
-            </CardHeader>
-            <CardContent className="px-4 pb-3">
-                {sortedExpenses.length === 0 ? (
-                    <div className="text-center py-4 text-muted-foreground text-xs">
-                        {t('dashboard.mandatory_expenses.empty')}
-                    </div>
-                ) : (
-                    <div className="space-y-1">
-                        {sortedExpenses.map(expense => {
-                            const isPaid = isPaidThisMonth(expense.lastPaidDate);
-                            return (
-                                <div key={expense.id} className="flex items-center justify-between py-2 group">
-                                    <div className="flex items-center gap-3">
-                                        <Checkbox
-                                            checked={isPaid}
-                                            onCheckedChange={() => toggleRecurringExpense(expense.id)}
-                                            className="h-4 w-4"
-                                        />
-                                        <div className="flex flex-col">
-                                            <span className={cn("text-sm font-medium leading-none", isPaid && "text-muted-foreground line-through")}>
-                                                {expense.name}
-                                            </span>
-                                            {!isPaid && (
-                                                <span className="text-[10px] text-muted-foreground mt-0.5">
-                                                    {t('common.due')} {expense.dueDay}
-                                                </span>
-                                            )}
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        <span className={cn("text-sm font-medium", isPaid && "text-muted-foreground")}>
-                                            {formatCurrency(expense.amount, expense.currency)}
-                                        </span>
-                                        <DropdownMenu>
-                                            <DropdownMenuTrigger asChild>
-                                                <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                    <MoreHorizontal className="h-3 w-3" />
-                                                </Button>
-                                            </DropdownMenuTrigger>
-                                            <DropdownMenuContent align="end">
-                                                <DropdownMenuItem onClick={() => handlePayClick(expense)}>
-                                                    {t('dashboard.mandatory_expenses.pay_with_transaction')}
-                                                </DropdownMenuItem>
-                                            </DropdownMenuContent>
-                                        </DropdownMenu>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                )}
-            </CardContent>
+        <section aria-label={t('dashboard.mandatory_expenses.title')} className="rounded-[20px] border bg-card px-6 py-[22px]">
+            <h2 className="text-base font-semibold">{t('dashboard.mandatory_expenses.title')}</h2>
+            {sortedExpenses.length === 0 ? (
+                <p className="mt-3 text-[13px] text-muted-foreground">{t('dashboard.mandatory_expenses.empty')}</p>
+            ) : (
+                <div className="mt-3 flex flex-col gap-2">
+                    {sortedExpenses.map(expense => {
+                        const isPaid = isPaidThisMonth(expense.lastPaidDate);
+                        return (
+                            <div key={expense.id} className="group flex items-center gap-3 rounded-xl border bg-background/60 px-3 py-2.5">
+                                <button
+                                    type="button"
+                                    onClick={() => toggleRecurringExpense(expense.id)}
+                                    aria-pressed={isPaid}
+                                    aria-label={t('dashboard.mandatory_expenses.mark_paid', { name: expense.name })}
+                                    className={cn(
+                                        "flex h-6 w-6 flex-none items-center justify-center rounded-full border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                                        isPaid ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/50 hover:border-primary"
+                                    )}
+                                >
+                                    {isPaid && <Check className="h-3.5 w-3.5" strokeWidth={3} />}
+                                </button>
+                                <span className="flex min-w-0 flex-1 flex-col">
+                                    <span className={cn("truncate text-sm font-semibold", isPaid && "text-muted-foreground line-through")}>
+                                        {expense.name}
+                                    </span>
+                                    <span className="text-[12.5px] text-muted-foreground">
+                                        {isPaid ? t('common.paid') : `${t('common.due')} ${expense.dueDay}`}
+                                    </span>
+                                </span>
+                                <b className={cn("text-sm tabular-nums", isPaid && "font-medium text-muted-foreground")}>
+                                    {formatCurrency(expense.amount, expense.currency)}
+                                </b>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger asChild>
+                                        <Button variant="ghost" size="icon" className="h-8 w-8 flex-none rounded-lg text-muted-foreground" aria-label={t('common.actions')}>
+                                            <MoreHorizontal className="h-4 w-4" />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem onClick={() => handlePayClick(expense)}>
+                                            {t('dashboard.mandatory_expenses.pay_with_transaction')}
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
 
             <Dialog open={isPayDialogOpen} onOpenChange={setIsPayDialogOpen}>
                 <DialogContent>
@@ -126,13 +119,13 @@ export function MandatoryExpensesList() {
                             {t('dashboard.mandatory_expenses.pay_description')}
                         </DialogDescription>
                     </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                        <div className="grid grid-cols-4 items-center gap-4">
-                            <Label htmlFor="account" className="text-right">
+                    <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor="account" className="text-[13px] font-semibold">
                                 {t('common.account')}
                             </Label>
                             <Select value={selectedAccount} onValueChange={setSelectedAccount}>
-                                <SelectTrigger className="col-span-3">
+                                <SelectTrigger id="account">
                                     <SelectValue placeholder={t('common.select_account')} />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -151,6 +144,6 @@ export function MandatoryExpensesList() {
                     </DialogFooter>
                 </DialogContent>
             </Dialog>
-        </Card>
+        </section>
     );
 }

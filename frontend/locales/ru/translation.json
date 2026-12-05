@@ -38,7 +38,8 @@
       "empty": "Нет обязательных платежей.",
       "pay_title": "Оплатить",
       "pay_description": "Это создаст транзакцию и отметит счет как оплаченный в этом месяце.",
-      "pay_with_transaction": "Оплатить (Транзакция)"
+      "pay_with_transaction": "Оплатить (Транзакция)",
+      "mark_paid": "Отметить «{{name}}» оплаченным"
     },
     "kpi": {
       "cash_balance": "Баланс наличных",
@@ -94,9 +95,49 @@
       "new_expense": "Расход",
       "add_income": "Доход",
       "transfer": "Перевод",
-      "set_goal": "Сберечь"
+      "set_goal": "Сберечь",
+      "title": "Быстрые действия",
+      "new_expense_sub": "Записать покупку",
+      "add_income_sub": "Зарплата, возврат, подарок",
+      "transfer_sub": "Между своими счетами",
+      "set_goal_sub": "Копить на что-то"
     },
-    "recent_transactions": "Последние операции"
+    "recent_transactions": "Последние операции",
+    "subtitle": "Ваши финансы в одном месте",
+    "period": "Период",
+    "more_link": "Подробнее →",
+    "see_all": "Смотреть все →",
+    "all_link": "Все →",
+    "no_expenses": "Нет расходов за период",
+    "no_recent": "Операций пока нет",
+    "more_transactions": "Ещё {{count}} операций",
+    "more_transactions_one": "Ещё {{count}} операция",
+    "more_transactions_few": "Ещё {{count}} операции",
+    "more_transactions_many": "Ещё {{count}} операций",
+    "more_transactions_other": "Ещё {{count}} операций",
+    "goals_empty": "Целей пока нет. Начните копить на мечту.",
+    "goal_of": "{{current}} из {{target}}",
+    "limit_left": "Осталось {{amount}} из {{cap}}",
+    "limit_over": "Превышен на {{amount}}",
+    "hero": {
+      "cash_sub": "Карты и наличные",
+      "invested_sub": "{{count}} позиций",
+      "invested_sub_one": "{{count}} позиция",
+      "invested_sub_few": "{{count}} позиции",
+      "invested_sub_many": "{{count}} позиций",
+      "invested_sub_other": "{{count}} позиций",
+      "brokerage_cash": "Деньги на брокерском",
+      "brokerage_sub": "Не вложено",
+      "month_net": "За месяц:",
+      "month_net_hint": "доходы минус расходы",
+      "composition": "Из чего состоит капитал"
+    },
+    "month_summary": {
+      "title": "Итог: {{month}}",
+      "saved": "Вы отложили {{pct}}% дохода",
+      "overspent": "Расходы больше доходов",
+      "empty": "В этом месяце пока нет доходов и расходов"
+    }
   },
   "transactions": {
     "title": "Операции",
@@ -376,6 +417,27 @@
       "member_since": "С нами с {{date}}",
       "placeholder_name": "Ваше Имя",
       "placeholder_bio": "Коплю на дом мечты 🏠"
+    }
+  },
+  "nav": {
+    "main_menu": "Основное меню",
+    "analytics": "Аналитика",
+    "profile": "Профиль",
+    "my_profile": "Мой профиль",
+    "admin": "Администратор",
+    "more": "Ещё",
+    "group_money": "Деньги",
+    "group_app": "Приложение",
+    "desc": {
+      "overview": "Ваши финансы в одном месте",
+      "analytics": "Куда уходят деньги",
+      "transactions": "Доходы, расходы, переводы",
+      "portfolio": "Акции, фонды, облигации, крипта",
+      "savings": "Цели и прогресс",
+      "limits": "Лимиты трат на месяц",
+      "accounts": "Карты, наличные и брокерские",
+      "settings": "Тема, язык, валюта",
+      "profile": "Статистика и аккаунт"
     }
   }
 }

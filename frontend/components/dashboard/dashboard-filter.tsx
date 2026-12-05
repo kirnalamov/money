@@ -2,9 +2,9 @@
 
 import * as React from "react";
 import { DateRange } from "react-day-picker";
-import { addDays, startOfMonth, startOfYear, subMonths } from "date-fns";
+import { addDays, differenceInCalendarDays, isToday } from "date-fns";
 import { DatePickerWithRange } from "@/components/ui/date-range-picker";
-import { Button } from "@/components/ui/button";
+import { Segmented } from "@/components/ui/segmented";
 import { useTranslation } from "react-i18next";
 
 interface DashboardFilterProps {
@@ -12,28 +12,45 @@ interface DashboardFilterProps {
   setDateRange: (range: DateRange | undefined) => void;
 }
 
+const PRESETS = [
+  { key: "7d", days: 7 },
+  { key: "1m", days: 30 },
+  { key: "3m", days: 90 },
+  { key: "6m", days: 180 },
+  { key: "1y", days: 365 },
+] as const;
+
+type PresetKey = (typeof PRESETS)[number]["key"] | "all";
+
+/** Which preset (if any) the current range corresponds to. */
+function activePreset(range: DateRange | undefined): PresetKey | null {
+  if (!range) return "all";
+  if (!range.from || !range.to || !isToday(range.to)) return null;
+  const days = differenceInCalendarDays(range.to, range.from);
+  return PRESETS.find((p) => p.days === days)?.key ?? null;
+}
+
 export function DashboardFilter({ dateRange, setDateRange }: DashboardFilterProps) {
   const { t } = useTranslation();
 
-  const setPreset = (days: number) => {
-    setDateRange({
-      from: addDays(new Date(), -days),
-      to: new Date(),
-    });
+  const pick = (key: PresetKey) => {
+    if (key === "all") return setDateRange(undefined);
+    const preset = PRESETS.find((p) => p.key === key)!;
+    setDateRange({ from: addDays(new Date(), -preset.days), to: new Date() });
   };
 
   return (
-    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-card p-4 rounded-lg border shadow-sm">
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 sm:pb-0 no-scrollbar">
-        <Button variant="outline" size="sm" onClick={() => setPreset(7)}>{t("dashboard.date_filters.7d")}</Button>
-        <Button variant="outline" size="sm" onClick={() => setPreset(30)}>{t("dashboard.date_filters.1m")}</Button>
-        <Button variant="outline" size="sm" onClick={() => setPreset(90)}>{t("dashboard.date_filters.3m")}</Button>
-        <Button variant="outline" size="sm" onClick={() => setPreset(180)}>{t("dashboard.date_filters.6m")}</Button>
-        <Button variant="outline" size="sm" onClick={() => setPreset(365)}>{t("dashboard.date_filters.1y")}</Button>
-        <Button variant="outline" size="sm" onClick={() => setDateRange(undefined)}>{t("dashboard.date_filters.all")}</Button>
-      </div>
+    <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto">
+      <Segmented<PresetKey>
+        ariaLabel={t("dashboard.period")}
+        value={activePreset(dateRange)}
+        onChange={pick}
+        options={[...PRESETS.map((p) => p.key), "all" as const].map((key) => ({
+          value: key,
+          label: t(`dashboard.date_filters.${key}`),
+        }))}
+      />
       <DatePickerWithRange date={dateRange} setDate={setDateRange} className="w-full sm:w-auto" />
     </div>
   );
 }
-
