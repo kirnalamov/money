@@ -9,7 +9,7 @@ import { convertCurrency } from "@/lib/utils";
 import { fmtMoney, fmtNum, hashColor } from "@/lib/plutus-format";
 import { evalAmount, Card, Chip, CURRENCY_SYMBOL, Dot, DoneScreen, Fld, fldInput, GhostBtn, Hint, Lbl, LinkBtn, ModalActions, parseRuDate, Pick, PrimaryBtn, Seg, Suffix, Warn, TONE } from "@/components/ui/modal-kit";
 import { TickerField } from "@/components/trading/ticker-field";
-import { resolveHit, type TickerInfo } from "@/lib/ticker";
+import { mergeClass, resolveHit, type TickerInfo } from "@/lib/ticker";
 import type { PriceHint } from "@/lib/moex";
 import type { Position } from "@/types";
 
@@ -123,7 +123,7 @@ export function TradeForm({ onClose, preset }: { onClose: () => void; preset?: T
           currentPrice: ticker.price,
           currency: ticker.currency,
           accountId: account.id,
-          assetClass: existing?.assetClass ?? ticker.assetClass,
+          assetClass: mergeClass(existing?.assetClass, ticker.assetClass),
           purchaseDate: existing?.purchaseDate ?? format(dateValue, "yyyy-MM-dd"),
         });
       } else if (existing) {

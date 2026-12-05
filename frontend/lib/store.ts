@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { fixedClass } from './ticker';
 import { persist } from 'zustand/middleware';
 import { Account, Transaction, Currency, LimitRule, Position, Goal, RecurringExpense, Category, Tag, Trade } from '@/types';
 import { getAccounts, createAccount, updateAccount as updateAccountApi, deleteAccount as deleteAccountApi } from './api/accounts';
@@ -140,7 +141,7 @@ export const useStore = create<AppState>()(
             const categories = results[3].status === 'fulfilled' ? results[3].value : state.categories;
             const tags = results[4].status === 'fulfilled' ? results[4].value : state.tags;
             const accountIds = new Set(accounts.map((a) => a.id));
-            const validPositions = results[0].status === 'fulfilled' ? userItems.positions.filter((p) => accountIds.has(p.accountId)) : userItems.positions;
+            const validPositions = (results[0].status === 'fulfilled' ? userItems.positions.filter((p) => accountIds.has(p.accountId)) : userItems.positions).map(fixedClass);
             const anySourceFailed = sourceNames.some((source) => dataErrors[source]);
             return {
               accounts,
