@@ -1,7 +1,15 @@
-from typing import Dict, List, Tuple
+import time
+from typing import Dict, List, Literal, Optional, Tuple
 
-from fastapi import APIRouter, HTTPException, Query, Response
-from pydantic import BaseModel
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
+from pydantic import BaseModel, Field
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.deps import get_current_active_user
+from app.db.session import get_db
+from app.models.user import User
+from app.services import fund_payouts as funds
 
 from app.services.logos import get_logo
 from app.services.market_prices import get_bond_info, get_history, get_quotes, get_us_dividends
@@ -18,20 +26,80 @@ class DividendOut(BaseModel):
     currency: str
 
 
+class FundLookupOut(BaseModel):
+    """Где искать выплаты пая фонда: страница найдена, ищется по каталогу или её нет."""
+    state: Literal["found", "searching", "not_found"]
+    page: Optional[str] = None
+    done: Optional[int] = None
+    total: Optional[int] = None
+
+
 class DividendsResponse(BaseModel):
     secid: str
     source: str
     dividends: List[DividendOut]
+    fund: Optional[FundLookupOut] = None
 
 
 @router.get("/dividends/{secid}", response_model=DividendsResponse)
-async def read_dividends(secid: str) -> DividendsResponse:
-    """Публичная история дивидендов по тикеру МосБиржи (без данных пользователя)."""
+async def read_dividends(secid: str, db: AsyncSession = Depends(get_db)) -> DividendsResponse:
+    """Публичная история выплат по бумаге МосБиржи (без данных пользователя).
+
+    Акции — Smart-Lab; паи фондов под ISIN (ЗПИФ, интервальные ПИФ) — investfunds.ru.
+    """
+    key = secid.strip().upper()
+    if await funds.is_moex_fund(key):
+        payouts, info = await funds.fund_payouts(db, key)
+        return DividendsResponse(
+            secid=key,
+            source=funds.SOURCE,
+            dividends=[DividendOut(**d.__dict__) for d in payouts],
+            fund=FundLookupOut(**info),
+        )
     dividends = await get_dividends(secid)
     return DividendsResponse(
-        secid=secid.strip().upper(),
+        secid=key,
         source="smart-lab.ru",
         dividends=[DividendOut(**d.__dict__) for d in dividends],
+    )
+
+
+class FundLinkIn(BaseModel):
+    url: str = Field(min_length=1, max_length=300)
+
+
+_link_calls: Dict[int, float] = {}
+
+
+@router.put("/fund-source/{isin}", response_model=DividendsResponse)
+async def set_fund_source(
+    isin: str,
+    body: FundLinkIn,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_active_user),
+) -> DividendsResponse:
+    """Привязать к паю фонда его страницу на investfunds.ru (ISIN на странице должен совпасть).
+
+    Справочник общий: ссылка не связана с пользователем и помогает всем, у кого этот фонд.
+    """
+    key = isin.strip().upper()
+    if not funds.MOEX_FUND_ISIN.match(key):
+        raise HTTPException(status_code=422, detail="bad_isin")
+    now = time.monotonic()
+    if now - _link_calls.get(user.id, 0.0) < 3.0:
+        raise HTTPException(status_code=429, detail="too_many_requests")
+    _link_calls[user.id] = now
+    try:
+        fund_id, payouts = await funds.link_fund_page(db, key, body.url)
+    except funds.FundLinkError as exc:
+        raise HTTPException(status_code=422, detail=exc.code)
+    except httpx.HTTPError:
+        raise HTTPException(status_code=502, detail="source_unavailable")
+    return DividendsResponse(
+        secid=key,
+        source=funds.SOURCE,
+        dividends=[DividendOut(**d.__dict__) for d in payouts],
+        fund=FundLookupOut(state="found", page=funds.page_url(fund_id)),
     )
 
 
