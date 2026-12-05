@@ -176,14 +176,32 @@
     "recurring_desc": "Это фиксированный ежемесячный расход?",
     "filters": {
       "search_placeholder": "Поиск операций...",
-      "all_types": "Все типы",
-      "all_accounts": "Все счета"
+      "all_types": "Все",
+      "all_accounts": "Все счета",
+      "expenses": "Расходы",
+      "incomes": "Доходы",
+      "transfers": "Переводы"
     },
     "summary": {
       "total_income": "Общий доход",
       "total_expense": "Всего расходов",
-      "net_result": "Чистый результат"
-    }
+      "net_result": "Чистый результат",
+      "spent_of_income": "Потрачено {{pct}}% дохода",
+      "left_pct": "Осталось {{pct}}%",
+      "no_income": "За период не было доходов"
+    },
+    "found": "найдено {{count}}",
+    "found_one": "найдена {{count}}",
+    "found_few": "найдено {{count}}",
+    "found_many": "найдено {{count}}",
+    "found_other": "найдено {{count}}",
+    "all_time": "За всё время",
+    "empty_hint": "За период нет операций с такими фильтрами.",
+    "list_label": "Список операций",
+    "col_operation": "Операция",
+    "col_time": "Время",
+    "show_more": "Показать ещё {{count}}",
+    "currency_hint": "Валюта — как у счёта"
   },
   "portfolio": {
     "title": "Аналитика портфеля",

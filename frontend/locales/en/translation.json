@@ -172,14 +172,30 @@
     "recurring_desc": "Is this a fixed monthly cost?",
     "filters": {
       "search_placeholder": "Search transactions...",
-      "all_types": "All Types",
-      "all_accounts": "All Accounts"
+      "all_types": "All",
+      "all_accounts": "All Accounts",
+      "expenses": "Expenses",
+      "incomes": "Income",
+      "transfers": "Transfers"
     },
     "summary": {
       "total_income": "Total Income",
       "total_expense": "Total Expense",
-      "net_result": "Net Result"
-    }
+      "net_result": "Net Result",
+      "spent_of_income": "Spent {{pct}}% of income",
+      "left_pct": "{{pct}}% left",
+      "no_income": "No income in this period"
+    },
+    "found": "{{count}} found",
+    "found_one": "{{count}} found",
+    "found_other": "{{count}} found",
+    "all_time": "All time",
+    "empty_hint": "Nothing matches these filters for the period.",
+    "list_label": "Transaction list",
+    "col_operation": "Transaction",
+    "col_time": "Time",
+    "show_more": "Show {{count}} more",
+    "currency_hint": "Currency follows the account"
   },
   "portfolio": {
     "title": "Portfolio Analytics",

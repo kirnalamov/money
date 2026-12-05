@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { useStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   Dialog,
   DialogContent,
@@ -14,18 +13,11 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TransactionType } from '@/types';
 import { Plus } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { formatCurrency, convertCurrency } from '@/lib/utils';
+import { FieldLabel, TypeSegments, AmountField, AccountPicker, ToggleRow } from './form-parts';
 import { CreatableCombobox } from '@/components/ui/creatable-combobox';
 import { MultiSelectCreatable } from '@/components/ui/multi-select-creatable';
 
@@ -56,6 +48,7 @@ export function AddTransactionDialog({ defaultType = 'expense', open: controlled
   // useEffect(() => setType(defaultType), [defaultType, open]); 
 
   const { accounts, categories, tags: tagsList, addTransaction, defaultCurrency } = useStore();
+  const selectedAccount = accounts.find(a => a.id.toString() === accountId);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,7 +56,6 @@ export function AddTransactionDialog({ defaultType = 'expense', open: controlled
 
     if (type === 'transfer' && !toAccountId) return;
 
-    const selectedAccount = accounts.find(a => a.id === parseInt(accountId));
     
     addTransaction({
       id: Math.floor(Math.random() * 1000000),
@@ -107,126 +99,72 @@ export function AddTransactionDialog({ defaultType = 'expense', open: controlled
           )}
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>{t('transactions.add_dialog_title')}</DialogTitle>
           <DialogDescription>
             {t('transactions.add_dialog_desc')}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
-          <div className="grid gap-2">
-            <Label htmlFor="type">
-              {t('transactions.type')}
-            </Label>
-            <Select
-              value={type}
-              onValueChange={(value: TransactionType) => setType(value)}
-            >
-              <SelectTrigger>
-                <SelectValue placeholder={t('transactions.placeholders.select_type')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="expense">{t('transactions.types.expense')}</SelectItem>
-                <SelectItem value="income">{t('transactions.types.income')}</SelectItem>
-                <SelectItem value="transfer">{t('transactions.types.transfer')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <TypeSegments value={type} onChange={setType} />
 
-          <div className="grid gap-2">
-            <Label htmlFor="amount">
-              {t('transactions.amount')}
-            </Label>
-            <Input
+          <div>
+            <FieldLabel htmlFor="amount">{t('transactions.amount')}</FieldLabel>
+            <AmountField
               id="amount"
-              type="number"
-              step="0.01"
               value={amount}
-              onChange={(e) => setAmount(e.target.value)}
+              onChange={setAmount}
+              type={type}
+              currency={selectedAccount?.currency || defaultCurrency}
               required
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="account">
+          <div>
+            <FieldLabel id="account-label" hint={t('transactions.currency_hint')}>
               {type === 'transfer' ? t('transactions.from_account') : t('transactions.account')}
-            </Label>
-            <Select value={accountId} onValueChange={setAccountId}>
-              <SelectTrigger>
-                <SelectValue placeholder={t('transactions.placeholders.select_account')} />
-              </SelectTrigger>
-              <SelectContent>
-                {accounts.map((acc) => {
-                  const convertedBalance = convertCurrency(acc.balance, acc.currency, defaultCurrency);
-                  return (
-                    <SelectItem key={acc.id} value={acc.id.toString()}>
-                      {acc.name} ({formatCurrency(acc.balance, acc.currency)}
-                      {acc.currency !== defaultCurrency && ` ≈ ${formatCurrency(convertedBalance, defaultCurrency)}`})
-                    </SelectItem>
-                  );
-                })}
-              </SelectContent>
-            </Select>
+            </FieldLabel>
+            <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} labelledBy="account-label" />
           </div>
 
           {type === 'transfer' && (
-            <div className="grid gap-2">
-              <Label htmlFor="toAccount">
-                {t('transactions.to_account')}
-              </Label>
-              <Select value={toAccountId} onValueChange={setToAccountId}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('transactions.placeholders.destination_account')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {accounts
-                    .filter(acc => acc.id !== parseInt(accountId))
-                    .map((acc) => {
-                      const convertedBalance = convertCurrency(acc.balance, acc.currency, defaultCurrency);
-                      return (
-                        <SelectItem key={acc.id} value={acc.id.toString()}>
-                          {acc.name} ({formatCurrency(acc.balance, acc.currency)}
-                          {acc.currency !== defaultCurrency && ` ≈ ${formatCurrency(convertedBalance, defaultCurrency)}`})
-                        </SelectItem>
-                      );
-                    })}
-                </SelectContent>
-              </Select>
+            <div>
+              <FieldLabel id="to-account-label">{t('transactions.to_account')}</FieldLabel>
+              <AccountPicker
+                accounts={accounts.filter(acc => acc.id !== parseInt(accountId))}
+                value={toAccountId}
+                onChange={setToAccountId}
+                labelledBy="to-account-label"
+              />
             </div>
           )}
 
-          <div className="grid gap-2">
-            <Label htmlFor="category">
-              {t('transactions.category')}
-            </Label>
+          <div>
+            <FieldLabel htmlFor="category">{t('transactions.category')}</FieldLabel>
             <CreatableCombobox
               options={categories.map(c => ({ label: c.name, value: c.name }))}
               value={category}
               onChange={setCategory}
               placeholder={type === 'income' ? t('transactions.placeholders.category_income') : t('transactions.placeholders.category')}
-              onCreate={(val) => {
+              onCreate={() => {
                 // Optionally could dispatch create action here immediately if desired
               }}
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="tags">
-              {t('transactions.tags') || 'Tags'}
-            </Label>
+          <div>
+            <FieldLabel htmlFor="tags">{t('transactions.tags')}</FieldLabel>
             <MultiSelectCreatable
               options={tagsList.map(t => ({ label: t.name, value: t.name }))}
               values={tags}
               onChange={setTags}
-              placeholder={t('transactions.placeholders.tags') || 'fun, jokes, entertainment'}
+              placeholder={t('transactions.placeholders.tags')}
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="description">
-              {t('transactions.description')}
-            </Label>
+          <div>
+            <FieldLabel htmlFor="description">{t('transactions.description')}</FieldLabel>
             <Input
               id="description"
               value={description}
@@ -236,21 +174,18 @@ export function AddTransactionDialog({ defaultType = 'expense', open: controlled
           </div>
 
           {type !== 'income' && type !== 'transfer' && (
-            <div className="flex items-center justify-between border p-3 rounded-md mt-2">
-              <div className="space-y-0.5">
-                <Label htmlFor="recurring" className="text-base">{t('transactions.recurring_label')}</Label>
-                <p className="text-xs text-muted-foreground">{t('transactions.recurring_desc')}</p>
-              </div>
-              <Switch
-                id="recurring"
-                checked={isRecurring}
-                onCheckedChange={setIsRecurring}
-              />
-            </div>
+            <ToggleRow htmlFor="recurring" label={t('transactions.recurring_label')} hint={t('transactions.recurring_desc')}>
+              <Switch id="recurring" checked={isRecurring} onCheckedChange={setIsRecurring} />
+            </ToggleRow>
           )}
 
-          <DialogFooter className="mt-4">
-            <Button type="submit" className="w-full sm:w-auto">{t('transactions.save_changes')}</Button>
+          <DialogFooter className="pt-1">
+            <Button type="button" variant="outline" onClick={() => setOpen?.(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" disabled={!amount || !accountId || (type === 'transfer' && !toAccountId)}>
+              {t('transactions.save_changes')}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

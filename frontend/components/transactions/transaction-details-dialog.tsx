@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useStore } from '@/lib/store';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   Dialog,
   DialogContent,
@@ -13,19 +12,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Transaction, TransactionType } from '@/types';
 import { useTranslation } from 'react-i18next';
 import { CreatableCombobox } from '@/components/ui/creatable-combobox';
 import { MultiSelectCreatable } from '@/components/ui/multi-select-creatable';
-import { Trash2, Calendar, Wallet, Tag as TagIcon, FileText } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
+import { FieldLabel, TypeSegments, AmountField, AccountPicker, ToggleRow } from './form-parts';
 import { format } from 'date-fns';
 
 interface TransactionDetailsDialogProps {
@@ -93,102 +86,45 @@ export function TransactionDetailsDialog({ transaction, open, onOpenChange }: Tr
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <div className="flex items-center justify-between">
-            <DialogTitle>{t('transactions.edit_dialog_title') || 'Transaction Details'}</DialogTitle>
-            <Button variant="ghost" size="icon" className="text-red-500 hover:text-red-600 hover:bg-red-50" onClick={handleDelete}>
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-          <DialogDescription>
-            {t('transactions.edit_dialog_desc') || 'View or update your transaction information.'}
-          </DialogDescription>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader className="pr-10">
+          <DialogTitle>{t('transactions.edit_dialog_title')}</DialogTitle>
+          <DialogDescription>{t('transactions.edit_dialog_desc')}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="grid gap-4 py-4">
-          <div className="grid gap-2">
-            <Label htmlFor="type">{t('transactions.type')}</Label>
-            <Select value={type} onValueChange={(value: TransactionType) => setType(value)}>
-              <SelectTrigger>
-                <SelectValue placeholder={t('transactions.placeholders.select_type')} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="expense">{t('transactions.types.expense')}</SelectItem>
-                <SelectItem value="income">{t('transactions.types.income')}</SelectItem>
-                <SelectItem value="transfer">{t('transactions.types.transfer')}</SelectItem>
-              </SelectContent>
-            </Select>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+          <TypeSegments value={type} onChange={setType} />
+
+          <div>
+            <FieldLabel htmlFor="amount">{t('transactions.amount')}</FieldLabel>
+            <AmountField id="amount" value={amount} onChange={setAmount} type={type} currency={transaction.currency} required />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="amount">{t('transactions.amount')}</Label>
-            <div className="relative">
-              <Input
-                id="amount"
-                type="number"
-                step="0.01"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                required
-                className="pl-8"
-              />
-              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">
-                {transaction.currency}
-              </span>
-            </div>
+          <div>
+            <FieldLabel htmlFor="date">{t('common.date')}</FieldLabel>
+            <Input id="date" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} required />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="date">{t('common.date') || 'Date'}</Label>
-            <Input
-              id="date"
-              type="datetime-local"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              required
-            />
-          </div>
-
-          <div className="grid gap-2">
-            <Label htmlFor="account">
+          <div>
+            <FieldLabel id="details-account-label">
               {type === 'transfer' ? t('transactions.from_account') : t('transactions.account')}
-            </Label>
-            <Select value={accountId} onValueChange={setAccountId}>
-              <SelectTrigger>
-                <SelectValue placeholder={t('transactions.placeholders.select_account')} />
-              </SelectTrigger>
-              <SelectContent>
-                {accounts.map((acc) => (
-                  <SelectItem key={acc.id} value={acc.id.toString()}>
-                    {acc.name} ({acc.currency})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            </FieldLabel>
+            <AccountPicker accounts={accounts} value={accountId} onChange={setAccountId} labelledBy="details-account-label" />
           </div>
 
           {type === 'transfer' && (
-            <div className="grid gap-2">
-              <Label htmlFor="toAccount">{t('transactions.to_account')}</Label>
-              <Select value={toAccountId} onValueChange={setToAccountId}>
-                <SelectTrigger>
-                  <SelectValue placeholder={t('transactions.placeholders.destination_account')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {accounts
-                    .filter(acc => acc.id !== parseInt(accountId))
-                    .map((acc) => (
-                      <SelectItem key={acc.id} value={acc.id.toString()}>
-                        {acc.name} ({acc.currency})
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+            <div>
+              <FieldLabel id="details-to-account-label">{t('transactions.to_account')}</FieldLabel>
+              <AccountPicker
+                accounts={accounts.filter(acc => acc.id !== parseInt(accountId))}
+                value={toAccountId}
+                onChange={setToAccountId}
+                labelledBy="details-to-account-label"
+              />
             </div>
           )}
 
-          <div className="grid gap-2">
-            <Label htmlFor="category">{t('transactions.category')}</Label>
+          <div>
+            <FieldLabel htmlFor="category">{t('transactions.category')}</FieldLabel>
             <CreatableCombobox
               options={categories.map(c => ({ label: c.name, value: c.name }))}
               value={category}
@@ -197,8 +133,8 @@ export function TransactionDetailsDialog({ transaction, open, onOpenChange }: Tr
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="tags">{t('transactions.tags') || 'Tags'}</Label>
+          <div>
+            <FieldLabel htmlFor="tags">{t('transactions.tags')}</FieldLabel>
             <MultiSelectCreatable
               options={tagsList.map(t => ({ label: t.name, value: t.name }))}
               values={tags}
@@ -207,8 +143,8 @@ export function TransactionDetailsDialog({ transaction, open, onOpenChange }: Tr
             />
           </div>
 
-          <div className="grid gap-2">
-            <Label htmlFor="description">{t('transactions.description')}</Label>
+          <div>
+            <FieldLabel htmlFor="description">{t('transactions.description')}</FieldLabel>
             <Input
               id="description"
               value={description}
@@ -218,24 +154,27 @@ export function TransactionDetailsDialog({ transaction, open, onOpenChange }: Tr
           </div>
 
           {type !== 'income' && type !== 'transfer' && (
-            <div className="flex items-center justify-between border p-3 rounded-md mt-2">
-              <div className="space-y-0.5">
-                <Label htmlFor="recurring" className="text-base">{t('transactions.recurring_label') || 'Recurring'}</Label>
-                <p className="text-xs text-muted-foreground">{t('transactions.recurring_desc') || 'Mark as fixed monthly expense'}</p>
-              </div>
-              <Switch
-                id="recurring"
-                checked={isRecurring}
-                onCheckedChange={setIsRecurring}
-              />
-            </div>
+            <ToggleRow htmlFor="recurring" label={t('transactions.recurring_label')} hint={t('transactions.recurring_desc')}>
+              <Switch id="recurring" checked={isRecurring} onCheckedChange={setIsRecurring} />
+            </ToggleRow>
           )}
 
-          <DialogFooter className="mt-4">
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
-              {t('common.cancel') || 'Cancel'}
+          <DialogFooter className="pt-1 sm:justify-between">
+            <Button
+              type="button"
+              variant="ghost"
+              className="text-red-600 hover:bg-red-500/10 hover:text-red-600 dark:text-[#F87171] dark:hover:text-[#F87171]"
+              onClick={handleDelete}
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              {t('common.delete')}
             </Button>
-            <Button type="submit">{t('common.save') || 'Save Changes'}</Button>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+                {t('common.cancel')}
+              </Button>
+              <Button type="submit">{t('common.save')}</Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -15,11 +15,15 @@ import { TransactionSummary } from "@/components/transactions/transaction-summar
 import { TransactionList } from "@/components/transactions/transaction-list";
 import { TransactionType } from "@/types";
 import { DateRange } from "react-day-picker";
-import { startOfMonth, endOfMonth, isWithinInterval } from "date-fns";
+import { startOfMonth, endOfMonth, format } from "date-fns";
+import { ru, enUS } from "date-fns/locale";
+import { PageHeader } from "@/components/layout/page-header";
+import { ExpensesDonut } from "@/components/dashboard/expenses-donut";
 import { convertCurrency } from "@/lib/utils";
 
 export default function TransactionsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language === "ru" ? ru : enUS;
   const { transactions, accounts, defaultCurrency } = useStore();
 
   // Filters State
@@ -86,24 +90,20 @@ export default function TransactionsPage() {
     setDateRange({ from: startOfMonth(new Date()), to: endOfMonth(new Date()) });
   };
 
+  const periodLabel = dateRange?.from
+    ? `${format(dateRange.from, "d MMM", { locale })} – ${format(dateRange.to || dateRange.from, "d MMM yyyy", { locale })}`
+    : t("transactions.all_time");
+
   return (
     <ProtectedRoute>
-      <div className="space-y-6 container mx-auto pb-20 md:pb-6">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div>
-            <h2 className="text-3xl font-bold tracking-tight">{t('transactions.title')}</h2>
-            <p className="text-muted-foreground text-sm mt-1">
-              {filteredTransactions.length} {t('common.transactions').toLowerCase()} found
-            </p>
-          </div>
-          <AddTransactionDialog />
-        </div>
-
-        <TransactionSummary
-          income={stats.income}
-          expense={stats.expense}
-          net={stats.net}
+      <div className="flex flex-col gap-5">
+        <PageHeader
+          title={t("transactions.title")}
+          subtitle={`${periodLabel} · ${t("transactions.found", { count: filteredTransactions.length })}`}
+          actions={<AddTransactionDialog />}
         />
+
+        <TransactionSummary income={stats.income} expense={stats.expense} net={stats.net} />
 
         <TransactionFilters
           search={search}
@@ -117,7 +117,12 @@ export default function TransactionsPage() {
           resetFilters={resetFilters}
         />
 
-        <TransactionList transactions={filteredTransactions} />
+        <div className="flex flex-wrap items-start gap-5">
+          <TransactionList transactions={filteredTransactions} />
+          <aside className="min-w-0 flex-[1_1_320px] lg:sticky lg:top-6 lg:max-w-[380px]">
+            <ExpensesDonut dateRange={dateRange} />
+          </aside>
+        </div>
       </div>
     </ProtectedRoute>
   );

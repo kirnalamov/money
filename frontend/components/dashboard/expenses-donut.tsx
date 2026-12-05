@@ -49,9 +49,9 @@ export function ExpensesDonut({ dateRange }: { dateRange?: DateRange }) {
     const total = React.useMemo(() => data.reduce((acc, curr) => acc + curr.value, 0), [data]);
 
     const header = (
-        <div className="flex items-baseline justify-between gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <h2 className="text-base font-semibold">{t("dashboard.charts.expenses_title")}</h2>
-            <Link href="/analytics" className="text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground">
+            <Link href="/analytics" className="whitespace-nowrap text-[13px] font-semibold text-muted-foreground transition-colors hover:text-foreground">
                 {t("dashboard.more_link")}
             </Link>
         </div>
