@@ -17,7 +17,7 @@ import {
   subMonths,
 } from "date-fns";
 import type { DateRange } from "react-day-picker";
-import { PeriodBar, rangeLabel, type PeriodPreset } from "@/components/ui/period-bar";
+import { PeriodBar, RangePicker, rangeLabel, type PeriodPreset } from "@/components/ui/period-bar";
 import { ru, enUS } from "date-fns/locale";
 import { convertCurrency } from "@/lib/utils";
 import {
@@ -40,6 +40,7 @@ import {
   ArrowUpRight,
   ArrowRightLeft,
   CreditCard,
+  CalendarDays,
   X,
 } from "lucide-react";
 import {
@@ -323,7 +324,170 @@ export default function TransactionsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="flex flex-col gap-5 pb-20 md:pb-6 text-[#F1F3EE]">
+      <div className="flex flex-col gap-5 pb-2 text-[#F1F3EE] md:pb-6">
+        {/* ===== ТЕЛЕФОН ===== */}
+        <div className="flex flex-col gap-3 md:hidden">
+          <header className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <h1 className="m-0 text-[22px] font-bold tracking-[-0.02em]">{t("transactions.title")}</h1>
+              <div className="truncate text-[13px] text-[#8D9388]">
+                {periodLabel()} · {totalRows} {plural(totalRows, t("transactions.count_one", "операция"), t("transactions.count_few", "операции"), t("transactions.count_many", "операций"))}
+              </div>
+            </div>
+            <Popover>
+              <PopoverTrigger asChild>
+                <button
+                  type="button"
+                  aria-label={t("transactions.filters.title", "Фильтры")}
+                  className={cn(
+                    "flex h-11 flex-none items-center gap-1.5 rounded-[14px] border bg-[#151714] px-3.5 text-[13.5px] font-semibold text-[#C9CEC3] transition-transform active:scale-[0.97]",
+                    range?.from || accountId !== "all" ? "border-[#C6F24E]" : "border-[#232721]"
+                  )}
+                >
+                  {range?.from ? t("transactions.range.custom_short", "Даты") : presetList.find((x) => x.key === preset)?.label}
+                  {accountId !== "all" && <span className="h-1.5 w-1.5 rounded-full bg-[#C6F24E]" aria-hidden="true" />}
+                  <ChevronDown className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+                </button>
+              </PopoverTrigger>
+              <PopoverContent align="end" className="w-[min(320px,calc(100vw-24px))] rounded-[18px] border-[#2A2E27] bg-[#151714] p-3">
+                <div className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.05em] text-[#8D9388]">{t("overview.period", "Период")}</div>
+                <div className="flex gap-1 rounded-xl bg-[#0E0F0E] p-1">
+                  {presetList.map((x) => {
+                    const on = !range?.from && preset === x.key;
+                    return (
+                      <button
+                        key={x.key}
+                        type="button"
+                        aria-pressed={on}
+                        onClick={() => { setRange(undefined); setPreset(x.key); setShowAll(false); }}
+                        className={cn("h-9 flex-1 rounded-[9px] text-[13px] font-semibold", on ? "bg-[#2A2F27] text-[#F1F3EE]" : "text-[#A2A89C]")}
+                      >
+                        {x.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <RangePicker range={range} onRange={(value) => { setRange(value); setShowAll(false); }} align="end">
+                  <button type="button" className={cn("mt-2 flex h-10 w-full items-center justify-center gap-2 rounded-xl border text-[13.5px] font-semibold", range?.from ? "border-[#C6F24E] text-[#F1F3EE]" : "border-[#2A2E27] text-[#C9CEC3]")}>
+                    <CalendarDays className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                    {range?.from ? rangeLabel(range, i18n.language) : t("transactions.range.pick", "Выбрать даты")}
+                  </button>
+                </RangePicker>
+                <div className="mb-2 mt-4 text-[12.5px] font-semibold uppercase tracking-[0.05em] text-[#8D9388]">{t("transactions.account")}</div>
+                <div className="flex max-h-[40vh] flex-col gap-0.5 overflow-y-auto">
+                  {[{ id: "all", name: t("transactions.tabs.all", "Все") }, ...accounts.map((a) => ({ id: a.id.toString(), name: a.name }))].map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      aria-pressed={accountId === a.id}
+                      onClick={() => setAccountId(a.id)}
+                      className={cn("min-h-11 rounded-lg px-3 text-left text-sm", accountId === a.id ? "bg-[#1B1E1A] font-semibold text-[#F1F3EE]" : "text-[#A2A89C]")}
+                    >
+                      {a.name}
+                    </button>
+                  ))}
+                </div>
+              </PopoverContent>
+            </Popover>
+          </header>
+
+          <label className="flex h-11 items-center gap-2.5 rounded-[14px] border border-[#232721] bg-[#151714] px-3.5 text-[#8D9388] focus-within:border-[#C6F24E]">
+            <Search className="h-[18px] w-[18px] flex-none" strokeWidth={1.8} aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label={t("transactions.search_placeholder", "Поиск операций…")}
+              placeholder={t("transactions.search_placeholder", "Поиск операций…")}
+              className="min-w-0 flex-1 bg-transparent text-[15px] text-[#F1F3EE] outline-none placeholder:text-[#8D9388]"
+            />
+          </label>
+
+          <div role="group" aria-label={t("transactions.type")} className="flex gap-1 rounded-[14px] border border-[#232721] bg-[#151714] p-1">
+            {typeTabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                aria-pressed={type === tab.key}
+                onClick={() => { setType(tab.key); setShowAll(false); }}
+                className={cn("h-9 min-w-0 flex-1 truncate rounded-[10px] px-1 text-[13.5px] font-semibold", type === tab.key ? "bg-[#2A2F27] text-[#F1F3EE]" : "text-[#A2A89C]")}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <section aria-label={t("transactions.net_result", "Чистый результат")} className="flex gap-2.5">
+            <div className="flex-1 rounded-[18px] border border-[#232721] bg-[#151714] p-3.5">
+              <div className="text-[12.5px] text-[#8D9388]">{t("overview.income", "Доходы")}</div>
+              <div className="truncate text-[17px] font-bold text-[#6EE7A0]">{fmtMoney(stats.income, defaultCurrency)}</div>
+            </div>
+            <div className="flex-1 rounded-[18px] border border-[#232721] bg-[#151714] p-3.5">
+              <div className="text-[12.5px] text-[#8D9388]">{t("overview.expenses", "Расходы")}</div>
+              <div className="truncate text-[17px] font-bold">{fmtMoney(stats.expense, defaultCurrency)}</div>
+            </div>
+          </section>
+
+          {totalRows === 0 && (
+            <div className="rounded-[18px] border border-dashed border-[#2A2E27] px-5 py-8 text-center text-[#8D9388]">
+              {search || type !== "all" ? t("transactions.nothing_found", "Ничего не найдено. Измените запрос или фильтр.") : t("transactions.empty_desc", "За этот период нет операций этого типа")}
+            </div>
+          )}
+
+          {visibleGroups.map((g) => (
+            <section key={g.key} aria-label={dayLabel(g.date)}>
+              <div className="sticky top-0 z-[1] flex items-baseline justify-between bg-[#0E0F0E] px-1 pb-2 pt-2.5">
+                <span className="text-[12.5px] font-bold uppercase tracking-[0.05em] text-[#A2A89C]">{dayLabel(g.date)}</span>
+                <span className="text-[12.5px] font-semibold" style={{ color: g.total > 0 ? "#6EE7A0" : "#C9CEC3" }}>{signedMoney(g.total, defaultCurrency)}</span>
+              </div>
+              <div className="overflow-hidden rounded-[18px] border border-[#232721] bg-[#151714]">
+                {g.rows.map((tx, i) => {
+                  const acc = accountById.get(tx.accountId);
+                  const { amount, color, hasSub, sub } = amountParts(tx);
+                  const c = tx.type === "transfer" ? "#7DD3FC" : categoryColor(tx.category);
+                  return (
+                    <button
+                      key={tx.id}
+                      type="button"
+                      onClick={() => openEdit(tx)}
+                      className={cn("flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-[#1A1D19]", i > 0 && "border-t border-[#1E211C]")}
+                    >
+                      <span className="flex h-[42px] w-[42px] flex-none items-center justify-center rounded-[13px] text-[19px]" style={{ background: tx.type === "transfer" ? "#1E211C" : withAlpha(c, 0.14), color: c }}>
+                        {tx.type === "transfer" ? <ArrowRightLeft className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" /> : catEmoji(tx.category) || (tx.type === "income" ? <ArrowDownLeft className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" /> : <ArrowUpRight className="h-[18px] w-[18px]" strokeWidth={2} aria-hidden="true" />)}
+                      </span>
+                      <span className="flex min-w-0 flex-1 flex-col gap-px">
+                        <span className="truncate text-[14.5px] font-semibold">{txTitle(tx)}</span>
+                        <span className="truncate text-[12.5px] text-[#8D9388]">{tx.type === "transfer" ? typeLabel(tx) : tx.category} · {acc?.name || "—"} · {format(new Date(tx.date), "HH:mm")}</span>
+                      </span>
+                      <span className="flex flex-col items-end gap-px">
+                        <span className="whitespace-nowrap text-[14.5px] font-bold" style={{ color }}>{amount}</span>
+                        {hasSub && <span className="whitespace-nowrap text-xs text-[#8D9388]">{sub}</span>}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+
+          {hiddenCount > 0 && (
+            <button type="button" onClick={() => setShowAll(true)} className="h-11 rounded-[14px] border border-[#2A2E27] text-[13.5px] font-semibold text-[#C9CEC3]">
+              {t("transactions.show_more", "Показать ещё")} {hiddenCount} {plural(hiddenCount, t("transactions.op_one", "операцию"), t("transactions.op_few", "операции"), t("transactions.op_many", "операций"))}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setAddOpen(true)}
+            aria-label={t("transactions.add_short", "Добавить")}
+            className="fixed bottom-[calc(96px+env(safe-area-inset-bottom))] right-5 z-40 flex h-[58px] w-[58px] items-center justify-center rounded-[20px] bg-[#C6F24E] text-[#10170A] shadow-[0_10px_28px_rgba(0,0,0,0.5)] transition-transform active:scale-[0.97]"
+          >
+            <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* ===== КОМПЬЮТЕР ===== */}
+        <div className="hidden md:contents">
         {/* HEADER */}
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -798,6 +962,7 @@ export default function TransactionsPage() {
               })()
             )}
           </aside>
+        </div>
         </div>
 
         <TransactionDetailsDialog

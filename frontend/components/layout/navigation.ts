@@ -4,7 +4,7 @@ import {
   Briefcase,
   Gauge,
   Landmark,
-  LayoutDashboard,
+  LayoutGrid,
   PiggyBank,
   Settings,
   User,
@@ -19,7 +19,7 @@ export interface NavigationItem {
 }
 
 export const navigationItems: NavigationItem[] = [
-  { labelKey: "common.overview", href: "/", icon: LayoutDashboard, mobilePrimary: true },
+  { labelKey: "common.overview", href: "/", icon: LayoutGrid, mobilePrimary: true },
   { labelKey: "common.transactions", href: "/transactions", icon: ArrowRightLeft, mobilePrimary: true },
   { labelKey: "common.portfolio", href: "/portfolio", icon: Briefcase, mobilePrimary: true },
   { labelKey: "common.bonds", href: "/bonds", icon: Landmark, mobilePrimary: true },
