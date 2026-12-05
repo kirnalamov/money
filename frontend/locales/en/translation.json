@@ -539,14 +539,74 @@
   "profile": {
     "page": {
       "title": "My Profile",
-      "subtitle": "Your personal financial hub and achievements."
+      "subtitle": "Your details, this month's results and achievements"
     },
     "card": {
       "personal_details": "Personal Details",
       "financial_goal": "Financial Goal",
-      "member_since": "Member since {{date}}",
+      "member_since": "With us since {{date}}",
       "placeholder_name": "Your Name",
-      "placeholder_bio": "Saving for a dream home 🏠"
+      "placeholder_bio": "e.g. Build a resilient investment portfolio",
+      "name": "Name",
+      "add_goal": "Add a financial goal — it keeps you on track",
+      "sign_out": "Sign out of account",
+      "months_one": "{{count}} mo.",
+      "months_other": "{{count}} mo."
+    },
+    "stats": {
+      "month_title": "{{month}} results",
+      "income": "Income",
+      "expenses": "Expenses",
+      "net": "Net result",
+      "spike_title": "Spending jumped",
+      "spike_text": "Over the same days last month you spent {{prev}}, this month already {{now}}: {{diff}} more (+{{pct}}%).",
+      "top_share": "{{amount}} · {{pct}}% of spending",
+      "check_limits": "Check limits",
+      "see_transactions": "See transactions",
+      "spend_down": "You've spent {{pct}}% less than over the same days last month. Nice work!",
+      "spend_stable": "Spending is in line with the same days last month.",
+      "savings_total": "Total savings",
+      "cushion_growing": "Your safety cushion is growing",
+      "cushion_start": "Start a safety cushion on a savings account",
+      "held_on": "Held on {{names}}",
+      "to_accounts": "To accounts",
+      "goals_done": "Goals completed",
+      "of_total": "of {{total}}",
+      "closest": "Closest: {{name}} — {{pct}}%, {{left}} to go",
+      "all_done": "Every goal is reached!",
+      "no_goals": "No goals yet — set your first one.",
+      "to_goals": "To goals",
+      "achievements": "Achievements",
+      "earned": "{{earned}} of {{total}} earned",
+      "earned_one": "earned",
+      "locked": "not yet earned"
+    },
+    "badges": {
+      "first_tx": {
+        "title": "First transaction",
+        "done": "You started tracking",
+        "todo": "Record your first transaction"
+      },
+      "first_goal": {
+        "title": "First goal",
+        "done": "Goals created: {{count}}",
+        "todo": "Create a savings goal"
+      },
+      "first_limit": {
+        "title": "Budget keeper",
+        "done": "Limits set: {{count}}",
+        "todo": "Set a spending limit"
+      },
+      "cushion": {
+        "title": "Safety cushion",
+        "done": "Saved more than {{amount}}",
+        "todo": "Save {{amount}} on a savings account"
+      },
+      "goal_done": {
+        "title": "Goal reached",
+        "done": "Goals completed: {{count}}",
+        "todo": "Finish any goal"
+      }
     }
   },
   "nav": {
