@@ -2154,7 +2154,13 @@
       "linker_real": "OFZ-IN face value is indexed to inflation — the calculation uses the break-even inflation the market prices in now.",
       "ldv": "{{count}} issues are held more than 3 years: no tax on the discount at maturity (long-term holding exemption, up to ₽3M per full year held).",
       "ldv_cap": "Long-term holding exemption is capped: for redemptions in {{year}} at most ₽{{limit}}M of discount is tax-free (₽3M × full years held); tax on the rest is included. Other securities you sell that year share the same limit.",
-      "tax_15": "Investment income of the selection exceeds ₽2.4M in {{years}}: tax above that is 15%, included in the yield. Your other investment income that year counts toward the threshold too."
+      "tax_15": "Investment income of the selection exceeds ₽2.4M in {{years}}: tax above that is 15%, included in the yield. Your other investment income that year counts toward the threshold too.",
+      "rm_model": "Risk model: default losses in a bad year (1 in 100, with a margin for estimation error) are capped at {{budget}}% of the amount; issuers no lower than {{floor}}.",
+      "rm_caps": "Level limits: up to {{issuer}}% per issuer — one default cannot exceed the budget; up to {{sector}}% per industry.",
+      "rm_budget_bound": "The tail-loss budget is used up: the rest is in OFZ even though corporates offered more.",
+      "rm_small": "The amount is small: one lot of a corporate issue exceeds the allowed share per issuer, so almost everything is in OFZ.",
+      "rm_ploss_rates": "Probability of a losing year ≈ {{p}}% — above the level’s target ({{target}}%), mainly because of rates: long issues fall when rates rise. Shorten the horizon or choose the Ladder.",
+      "rm_ploss_credit": "Probability of a losing year ≈ {{p}}% — above the level’s target ({{target}}%) because of credit risk. Try a lower level."
     },
     "offer": "put date",
     "ofz": "OFZ",
@@ -2251,6 +2257,111 @@
       "terms": "Terms",
       "collapse": "Show less",
       "show_all": "Show all {{n}}"
+    },
+    "model": {
+      "title": "Selection model",
+      "current": "Current model",
+      "current_sub": "as before, baseline",
+      "risk": "Risk model",
+      "risk_sub": "new: PD, LGD, CVaR",
+      "active": "active"
+    },
+    "lvl": {
+      "1": {
+        "name": "Very conservative",
+        "short": "V. cons.",
+        "desc": "Almost all OFZ. Corporates only in a small share and rated AA or higher: in a very bad year defaults take no more than 5% of a year of OFZ income."
+      },
+      "2": {
+        "name": "Conservative",
+        "short": "Cons.",
+        "desc": "Mostly OFZ, part in issuers rated A or higher. In a very bad year defaults take no more than 15% of a year of OFZ income."
+      },
+      "3": {
+        "name": "Balanced",
+        "short": "Balanced",
+        "desc": "OFZ and corporates rated BBB or higher. In a very bad year defaults take no more than 30% of a year of OFZ income."
+      },
+      "4": {
+        "name": "Growth",
+        "short": "Growth",
+        "desc": "More corporates, down to BB−. In a very bad year defaults may take up to 60% of a year of OFZ income."
+      },
+      "5": {
+        "name": "Aggressive",
+        "short": "Aggr.",
+        "desc": "Down to B−, corporates may dominate. In a very bad year default losses are comparable to a year of OFZ income."
+      },
+      "rules_title": "How the level changes the selection",
+      "rule_budget": "Default losses in a bad year (1 in 100): at most {{p}} of capital ≈ {{rub}} — that is {{share}} of a year of OFZ income",
+      "rule_caps": "Up to {{issuer}} per issuer, up to {{sector}} per industry; quality no lower than {{floor}} (default probability up to {{pd}} a year)",
+      "current_map": "The current model has 3 levels — this is “{{name}}”",
+      "effect": "In this selection: corporates {{corp}}, expected loss {{el}} a year, bad-year losses up to {{cvar}}, probability of a losing year {{ploss}}"
+    },
+    "cmp": {
+      "title": "Model comparison",
+      "note": "Same amount, horizon, strategy and risk level. Both selections are assessed with one risk calculation so the comparison is fair.",
+      "metric": "Metric",
+      "g_return": "Return",
+      "g_risk": "One-year risk",
+      "g_mix": "Composition",
+      "g_stress": "Stress tests (instant losses)",
+      "net_hint": "after tax, commission and spread",
+      "el": "Expected default losses",
+      "same_pd": "same PD/LGD estimates for both models",
+      "exp": "Net after expected losses",
+      "cvar": "Default losses in a bad year",
+      "cvar_hint": "CVaR 99%: PD × 2, LGD 93%",
+      "cvar_base": "Same with base PD and LGD 75%",
+      "ploss": "Probability of a loss",
+      "ploss_hint": "rates from OFZ curve history since 2014 + defaults",
+      "es": "Average of the worst 5% of years",
+      "corp": "Corporates / OFZ",
+      "max_issuer": "Largest issuer",
+      "eff": "Effective number of issuers",
+      "eff_hint": "1 / sum of squared weights, OFZ count as one issuer",
+      "max_sector": "Largest industry",
+      "thin": "In illiquid issues",
+      "thin_hint": "turnover < RUB 1 mln or < 20 trades a day",
+      "exit": "Days to sell the largest position",
+      "exit_hint": "at 20% of daily turnover",
+      "no_loss": "no loss",
+      "ratings": "Ratings (market-implied)",
+      "why": "Why the selections differ",
+      "why_method": "The current model ranks issues by “net yield − 2 × expected loss” within fixed limits ({{corp}} corporates, {{issuer}} per issuer). The risk model maximises expected return subject to a cap on bad-year losses ({{budget}}), taking default correlation between issuers into account.",
+      "why_more_corp": "The risk model holds more corporates ({{d}}): the level’s budget allows it, the current model’s limits do not.",
+      "why_less_corp": "The risk model holds fewer corporates ({{d}}): otherwise bad-year losses would exceed the level’s budget.",
+      "why_over": "The current model’s selection exceeds this level’s tail-loss budget {{x}} times.",
+      "why_trade": "Trade-off: the current model gives {{r}} pp more expected return at the cost of {{c}} pp more bad-year losses.",
+      "why_trade_rev": "Trade-off: the risk model gives {{r}} pp more expected return at the cost of {{c}} pp more bad-year losses.",
+      "why_dominant": "The risk model matches or beats expected return with less risk — it is more efficient for these inputs.",
+      "why_dominant_cur": "The current model matches or beats expected return with less risk for these inputs.",
+      "disclaimer": "PD comes from the spread to the OFZ curve and Expert RA estimates, LGD lies between 52% (2002–2018) and 93% (2022–2026), default correlation follows the Basel formula. These are highly uncertain estimates, not facts."
+    },
+    "sector": {
+      "leasing": "Leasing",
+      "finance": "Finance",
+      "real_estate": "Real estate",
+      "oil_gas": "Oil & gas",
+      "metals_mining": "Metals & mining",
+      "utilities": "Utilities",
+      "telecom_tech": "Telecom & IT",
+      "healthcare": "Healthcare",
+      "agro": "Agriculture",
+      "consumer": "Consumer",
+      "transport": "Transport",
+      "industry": "Industry",
+      "regions": "Regions",
+      "sovereign": "Sovereign",
+      "other": "Other"
+    },
+    "stress_row": {
+      "issuer": "Largest issuer defaults (LGD 93%)",
+      "sector": "A quarter of the largest industry defaults",
+      "systemic": "Crisis year for defaults (1 in 1000, PD × 2)",
+      "rates": "Rates +3 pp across the curve",
+      "rates_hist": "Worst year for rates since 2014",
+      "combined": "Default crisis + rates +3 pp"
     }
   },
   "more": {
