@@ -217,7 +217,7 @@ export default function SettingsPage() {
           <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
             {/* APPEARANCE */}
             <Section id="appearance" title={t("settings.appearance")} description={t("settings_page.appearance_desc")}>
-              <div role="radiogroup" aria-label={t("settings.theme_mode")} className="flex flex-wrap gap-3.5">
+              <div role="radiogroup" aria-label={t("settings.theme_mode")} className="grid max-w-[740px] grid-cols-3 gap-2.5 sm:gap-3.5">
                 {THEMES.map((th) => {
                   const active = mounted && theme === th.id;
                   return (
@@ -228,24 +228,24 @@ export default function SettingsPage() {
                       aria-checked={active}
                       onClick={() => setTheme(th.id)}
                       className={cn(
-                        "flex-[1_1_170px] rounded-2xl border-2 bg-background/60 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-[240px]",
+                        "min-w-0 rounded-2xl border-2 bg-background/60 p-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:p-3",
                         active ? "border-primary" : "border-border hover:border-muted-foreground/40"
                       )}
                     >
-                      <span className="relative block h-[84px] overflow-hidden rounded-[10px] border border-black/5" style={{ background: th.preview }}>
+                      <span className="relative block h-[60px] overflow-hidden sm:h-[84px] rounded-[10px] border border-black/5" style={{ background: th.preview }}>
                         <span className="absolute inset-y-0 left-0 w-[22%] bg-neutral-500/20" />
                         <span className="absolute left-[30%] top-3.5 h-2 w-[30%] rounded bg-neutral-500/50" />
                         <span className="absolute left-[30%] right-[10%] top-8 h-[30px] rounded-md bg-neutral-500/20" />
                         <span className="absolute right-[10%] top-3 h-3 w-[18px] rounded bg-[#C6F24E]" />
                       </span>
-                      <span className="mt-3 flex items-center justify-between gap-2">
+                      <span className="mt-2.5 flex items-center justify-between gap-1.5 sm:mt-3">
                         <span className="flex min-w-0 flex-col gap-px">
-                          <span className="text-sm font-semibold">{t(`settings_page.themes.${th.id}`)}</span>
-                          <span className="text-xs text-muted-foreground">{t(`settings_page.themes.${th.id}_note`)}</span>
+                          <span className="truncate text-[13px] font-semibold sm:text-sm">{t(`settings_page.themes.${th.id}`)}</span>
+                          <span className="hidden text-xs text-muted-foreground sm:block">{t(`settings_page.themes.${th.id}_note`)}</span>
                         </span>
                         <span
                           className={cn(
-                            "flex h-5 w-5 flex-none items-center justify-center rounded-full border-2",
+                            "hidden h-5 w-5 flex-none items-center justify-center rounded-full border-2 sm:flex",
                             active ? "border-primary bg-primary" : "border-input"
                           )}
                         >

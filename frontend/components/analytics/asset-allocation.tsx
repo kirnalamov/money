@@ -73,13 +73,15 @@ export function AssetAllocation() {
                                 itemStyle={{ color: 'hsl(var(--foreground))' }}
                             />
                             <Legend
-                                layout="vertical"
-                                verticalAlign="middle"
-                                align="right"
+                                layout="horizontal"
+                                verticalAlign="bottom"
+                                align="center"
+                                iconType="circle"
+                                iconSize={8}
                                 formatter={(value, entry: any) => {
                                     const item = data.find(d => d.name === value);
                                     return (
-                                        <span className="text-sm text-muted-foreground ml-2">
+                                        <span className="ml-1 text-[12.5px] text-muted-foreground">
                                             {getLabel(value)} ({item?.percent.toFixed(1)}%)
                                         </span>
                                     );

@@ -41,7 +41,7 @@ export function AccountBreakdown() {
                     <TableHeader>
                         <TableRow>
                             <TableHead>{t('accounts.account_name')}</TableHead>
-                            <TableHead>{t('accounts.account_type')}</TableHead>
+                            <TableHead className="hidden sm:table-cell">{t('accounts.account_type')}</TableHead>
                             <TableHead className="text-right">{t('accounts.balance')}</TableHead>
                             <TableHead className="text-right">%</TableHead>
                         </TableRow>
@@ -53,13 +53,13 @@ export function AccountBreakdown() {
 
                             return (
                                 <TableRow key={acc.id}>
-                                    <TableCell className="font-medium">{acc.name}</TableCell>
-                                    <TableCell>
+                                    <TableCell className="max-w-[140px] truncate font-medium">{acc.name}</TableCell>
+                                    <TableCell className="hidden sm:table-cell">
                                         <Badge variant="secondary" className="font-normal">
                                             {getTypeLabel(acc.type)}
                                         </Badge>
                                     </TableCell>
-                                    <TableCell className="text-right">
+                                    <TableCell className="text-right font-semibold tabular-nums">
                                         {formatCurrency(acc.balance, acc.currency)}
                                         {acc.currency !== defaultCurrency && (
                                             <div className="text-xs text-muted-foreground">
@@ -67,7 +67,7 @@ export function AccountBreakdown() {
                                             </div>
                                         )}
                                     </TableCell>
-                                    <TableCell className="text-right text-muted-foreground">
+                                    <TableCell className="text-right text-muted-foreground tabular-nums">
                                         {percent.toFixed(1)}%
                                     </TableCell>
                                 </TableRow>

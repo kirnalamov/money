@@ -481,7 +481,9 @@
       "caution": "Caution",
       "great_job": "Great job!",
       "outpacing": "You are outpacing last month by {{amount}}.",
-      "saved": "You saved {{amount}} vs last month."
+      "saved": "You saved {{amount}} vs last month.",
+      "current_month": "This month",
+      "day": "Day {{day}}"
     },
     "forecast": {
       "title": "Month-End Forecast",

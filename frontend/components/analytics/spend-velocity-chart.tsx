@@ -106,7 +106,7 @@ export function SpendVelocityChart() {
                                 tickLine={false}
                                 axisLine={false}
                                 fontSize={10}
-                                tickFormatter={(val) => `Day ${val}`}
+                                tickFormatter={(val) => t('analytics.velocity.day', { day: val })}
                             />
                             <YAxis
                                 hide
@@ -118,9 +118,9 @@ export function SpendVelocityChart() {
                                     formatCurrency(value, defaultCurrency),
                                     name === 'current' ? t('analytics.forecast.current') : t('dashboard.date_filters.1m')
                                 ]}
-                                labelFormatter={(day) => `Day ${day}`}
+                                labelFormatter={(day) => t('analytics.velocity.day', { day })}
                             />
-                            <Legend verticalAlign="top" height={36} iconType="circle" />
+                            <Legend verticalAlign="top" height={36} iconType="circle" iconSize={8} formatter={(v: string) => <span className="text-[12.5px] text-muted-foreground">{v}</span>} />
                             <Line
                                 type="monotone"
                                 dataKey="previous"
@@ -134,7 +134,7 @@ export function SpendVelocityChart() {
                             <Line
                                 type="monotone"
                                 dataKey="current"
-                                name="Current Month"
+                                name={t('analytics.velocity.current_month')}
                                 stroke="hsl(var(--primary))"
                                 strokeWidth={3}
                                 dot={false}

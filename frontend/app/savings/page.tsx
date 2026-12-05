@@ -241,7 +241,9 @@ export default function SavingsPage() {
                           {t("savings.until", { date: format(new Date(goal.deadline), "d MMM yyyy", { locale }) })}
                         </span>
                       )}
-                      <span className="rounded-full bg-secondary px-2 py-0.5 text-[11.5px] font-semibold text-foreground/80">{goal.currency}</span>
+                      {goal.currency && (
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-[11.5px] font-semibold text-foreground/80">{goal.currency}</span>
+                      )}
                     </div>
                   </div>
                   <div className="flex gap-0.5">
