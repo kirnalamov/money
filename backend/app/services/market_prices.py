@@ -17,6 +17,7 @@ import time
 from typing import Dict, List, Optional, Tuple, TypedDict
 
 import httpx
+from app.core.http import ssl_context
 
 CACHE_TTL = 5 * 60
 _CACHE: Dict[Tuple[str, str], Tuple[float, "Quote"]] = {}
@@ -153,7 +154,7 @@ async def get_us_dividends(symbol: str) -> List[dict]:
         return cached[1]
     out: List[dict] = []
     try:
-        async with httpx.AsyncClient(
+        async with httpx.AsyncClient(verify=ssl_context(),
             timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}
         ) as client:
             r = await client.get(
@@ -202,7 +203,7 @@ async def get_quotes(items: List[Tuple[str, str]]) -> Dict[str, Quote]:
             todo.append((symbol, hint))
 
     if todo:
-        async with httpx.AsyncClient(
+        async with httpx.AsyncClient(verify=ssl_context(),
             timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}
         ) as client:
             results = await asyncio.gather(
@@ -232,7 +233,7 @@ async def get_bond_info(secid: str) -> Optional[dict]:
     if cached and now - cached[0] < _BOND_TTL:
         return cached[1]
     try:
-        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
+        async with httpx.AsyncClient(verify=ssl_context(), timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
             r = await client.get(
                 f"https://iss.moex.com/iss/engines/stock/markets/bonds/securities/{secid}.json",
                 params={
@@ -362,7 +363,7 @@ async def get_history(items: List[Tuple[str, str]]) -> Dict[str, List[dict]]:
         else:
             todo.append((symbol, hint))
     if todo:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
+        async with httpx.AsyncClient(verify=ssl_context(), timeout=10.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
             async def one(symbol: str, hint: str) -> List[dict]:
                 if hint == "crypto":
                     return await _hist_binance(client, symbol)

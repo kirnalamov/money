@@ -9,6 +9,7 @@ import httpx
 import structlog
 
 from app.core.config import settings
+from app.core.http import ssl_context
 
 logger = structlog.get_logger()
 
@@ -46,7 +47,7 @@ def _provider_updated_at(payload: dict[str, Any]) -> str:
 
 
 async def _fetch_rates() -> ExchangeRateSnapshot:
-    async with httpx.AsyncClient(timeout=10.0) as client:
+    async with httpx.AsyncClient(verify=ssl_context(), timeout=10.0) as client:
         response = await client.get(settings.EXCHANGE_RATES_URL)
         response.raise_for_status()
         payload = response.json()

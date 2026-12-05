@@ -15,6 +15,7 @@ import time
 from typing import Dict, List, Optional, Tuple, TypedDict
 
 import httpx
+from app.core.http import ssl_context
 
 _UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -171,7 +172,7 @@ async def search_securities(query: str, limit: int = 10) -> List[Found]:
     if cached and time.monotonic() - cached[0] < CACHE_TTL:
         return cached[1]
 
-    async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
+    async with httpx.AsyncClient(verify=ssl_context(), timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
         parts = await asyncio.gather(
             _search_moex(client, q), _search_yahoo(client, q), _search_crypto(client, q), return_exceptions=True
         )

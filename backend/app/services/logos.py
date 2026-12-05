@@ -17,6 +17,7 @@ import time
 from typing import Dict, Optional, Tuple
 
 import httpx
+from app.core.http import ssl_context
 
 _UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -87,7 +88,7 @@ async def get_logo(symbol: str, hint: str) -> Optional[Tuple[bytes, str]]:
             return cached[1]
 
     result: Optional[Tuple[bytes, str]] = None
-    async with httpx.AsyncClient(
+    async with httpx.AsyncClient(verify=ssl_context(),
         timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}
     ) as client:
         if hint == "moex":
