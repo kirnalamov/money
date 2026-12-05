@@ -2125,7 +2125,9 @@
       "offer_call": "{{count}} issues have a call date: the issuer may redeem them early, the yield runs to that date.",
       "floater_est": "Future floater coupons are unknown: cash flows are set to match the Moscow Exchange market yield.",
       "linker_real": "OFZ-IN face value is indexed to inflation — the calculation uses the break-even inflation the market prices in now.",
-      "ldv": "{{count}} issues run 3+ years: no tax on the discount at maturity (long-term holding exemption)."
+      "ldv": "{{count}} issues are held more than 3 years: no tax on the discount at maturity (long-term holding exemption, up to ₽3M per full year held).",
+      "ldv_cap": "Long-term holding exemption is capped: for redemptions in {{year}} at most ₽{{limit}}M of discount is tax-free (₽3M × full years held); tax on the rest is included. Other securities you sell that year share the same limit.",
+      "tax_15": "Investment income of the selection exceeds ₽2.4M in {{years}}: tax above that is 15%, included in the yield. Your other investment income that year counts toward the threshold too."
     },
     "offer": "put date",
     "ofz": "OFZ",

@@ -5,8 +5,9 @@
  * - денежные потоки каждого выпуска до погашения или оферты; купоны флоатеров — по форвардным
  *   ставкам кривой ОФЗ (КБД), то есть по ожиданиям рынка, а не по текущему купону;
  * - чистая доходность (IRR) после НДФЛ (НКД при покупке уменьшает налог с первого купона,
- *   налог с дисконта — при погашении, льгота ЛДВ при владении от 3 лет), комиссии брокера
- *   и спреда спроса/предложения;
+ *   налог с дисконта — при погашении, льгота ЛДВ при владении более 3 лет в пределах
+ *   3 млн ₽ × полные годы, 15% с инвестиционного дохода года сверх 2,4 млн ₽ у резидента),
+ *   комиссии брокера и спреда спроса/предложения;
  * - ожидаемые потери от дефолта = вероятность дефолта рыночного рейтинга × доля потерь (LGD);
  *   показываем честное среднее: чистая доходность − ожидаемые потери (expYield);
  * - отбор выпусков — по оценке с неприятием риска: чистая доходность − RISK_AVERSION × ожидаемые
@@ -242,6 +243,8 @@ interface Flow {
   /** купон пересчитывается по ставке (флоатер, кроме уже известного ближайшего) */
   floating: boolean;
   period: number;
+  /** налоговая база купона (купон минус уплаченный при покупке НКД) */
+  taxBase: number;
 }
 
 export interface BondCalc {
@@ -259,6 +262,12 @@ export interface BondCalc {
   rateDur: number;
   convexity: number;
   ldv: boolean;
+  /** полных лет владения от даты расчётов до погашения/оферты (Ki для лимита ЛДВ) */
+  fullYears: number;
+  /** сумма к погашению за одну бумагу (Vi для лимита ЛДВ) */
+  redemption: number;
+  /** налогооблагаемая разница при погашении за одну бумагу (до ЛДВ; отрицательная — убыток) */
+  gain: number;
   projected: boolean;
   /** поток платежей сходится с биржевой доходностью */
   dataOk: boolean;
@@ -278,8 +287,36 @@ function halfSpreadPct(b: MarketBond): number {
   return n >= 100 ? 0.1 : n >= 20 ? 0.2 : 0.4;
 }
 
+/** Лимит ЛДВ: 3 млн ₽ за каждый полный год владения (ст. 219.1 НК РФ). */
+export const LDV_LIMIT_PER_YEAR = 3_000_000;
+/** Инвестиционный доход резидента за год, сверх которого НДФЛ 15% вместо 13% (ст. 224 НК РФ). */
+export const HIGH_RATE_FROM = 2_400_000;
+const HIGH_RATE = 0.15;
+const MSK = 3 * 3600 * 1000;
+
+/**
+ * Льгота ЛДВ: бумага в собственности БОЛЕЕ 3 лет — от даты расчётов по покупке (T+1, московская дата)
+ * до погашения/оферты. Ровно 3 года — ещё нет. fullYears — полные годы владения (Ki).
+ */
+export function holding(until: string, now = new Date()): { ldv: boolean; fullYears: number } {
+  const s = new Date(now.getTime() + MSK + DAY);
+  const anniv = (k: number) => Date.UTC(s.getUTCFullYear() + k, s.getUTCMonth(), s.getUTCDate());
+  const end = Date.parse(until.slice(0, 10));
+  let k = Math.max(0, new Date(end).getUTCFullYear() - s.getUTCFullYear());
+  while (k > 0 && anniv(k) > end) k--;
+  return { ldv: end > anniv(3), fullYears: k };
+}
+
+/** Поправки к налогу, которые зависят от всей подборки (см. basketTax). */
+export interface TaxAdjust {
+  /** эффективная ставка НДФЛ (доля) по календарному году выплаты */
+  rateFor?: (year: number) => number;
+  /** облагаемая доля дисконта у выпуска с ЛДВ — то, что не уместилось в лимит (0 — всё освобождено) */
+  ldvTaxable?: number;
+}
+
 /** Денежные потоки, чистая доходность, дюрация и риск одного выпуска. */
-export function analyzeBond(b: MarketBond, p: { tax: boolean; taxPct: number; commissionPct: number }, curve: CurvePoint[], now = new Date(), lgd = LGD): BondCalc {
+export function analyzeBond(b: MarketBond, p: { tax: boolean; taxPct: number; commissionPct: number }, curve: CurvePoint[], now = new Date(), lgd = LGD, adj?: TaxAdjust): BondCalc {
   const until = b.offer_date && b.offer_date < b.maturity ? b.offer_date : b.maturity;
   const years = Math.max(0, yearsTo(until, now));
   const tau = p.tax ? p.taxPct / 100 : 0;
@@ -287,7 +324,8 @@ export function analyzeBond(b: MarketBond, p: { tax: boolean; taxPct: number; co
   const dirty = clean + b.accrued;
   const fee = dirty * (p.commissionPct / 100) + clean * (halfSpreadPct(b) / 100);
   const unitCost = dirty + fee;
-  const ldv = years >= 3;
+  const { ldv, fullYears } = holding(until, now);
+  const rateIn = (iso: string) => (p.tax && adj?.rateFor ? adj.rateFor(Number(iso.slice(0, 4))) : tau);
 
   const flows: Flow[] = [];
   const stop = new Date(until).getTime() + DAY;
@@ -327,16 +365,18 @@ export function analyzeBond(b: MarketBond, p: { tax: boolean; taxPct: number; co
     const gross = couponAt(i, d.t);
     const base = Math.max(0, gross - aci);
     aci = Math.max(0, aci - gross);
-    flows.push({ t: d.t, date: d.date, coupon: gross - tau * base, couponGross: gross, principal: 0, floating: floatingAt(i), period });
+    flows.push({ t: d.t, date: d.date, coupon: gross - rateIn(d.date) * base, couponGross: gross, principal: 0, floating: floatingAt(i), period, taxBase: base });
   });
   // погашение (или выкуп по оферте) по номиналу; налог с разницы между номиналом и ценой покупки с издержками.
-  // Индексация номинала ОФЗ-ИН НДФЛ не облагается; при владении от 3 лет действует льгота ЛДВ.
+  // Индексация номинала ОФЗ-ИН НДФЛ не облагается; при владении более 3 лет действует льгота ЛДВ
+  // (в пределах лимита — облагаемую долю сверх него считает basketTax по всей подборке).
   const redemption = b.face_value * index(tEnd);
   const gain = (b.kind === "ofz" ? b.face_value : redemption) - clean - fee;
-  const principal = redemption - (gain > 0 ? (ldv ? 0 : tau * gain) : tau * gain);
+  const taxableGain = gain > 0 && ldv ? gain * (adj?.ldvTaxable ?? 0) : gain;
+  const principal = redemption - rateIn(until) * taxableGain;
   const last = flows[flows.length - 1];
   if (last && Math.abs(last.t - tEnd) < 5 / 365) last.principal = principal;
-  else flows.push({ t: tEnd, date: until, coupon: 0, couponGross: 0, principal, floating: false, period });
+  else flows.push({ t: tEnd, date: until, coupon: 0, couponGross: 0, principal, floating: false, period, taxBase: 0 });
 
   // проверка данных: для фиксированного купона наша доходность до налога должна сойтись с биржевой
   // (иначе купон устарел или ещё не объявлен — такой выпуск честно не посчитать)
@@ -368,7 +408,62 @@ export function analyzeBond(b: MarketBond, p: { tax: boolean; taxPct: number; co
     if (idx >= 0 && idx < 12) months.add(idx);
   });
 
-  return { b, until, years, dirty, unitCost, flows, netYield, expLoss, expYield: netYield - expLoss, macDur, modDur, rateDur, convexity, ldv, projected, dataOk, months };
+  return { b, until, years, dirty, unitCost, flows, netYield, expLoss, expYield: netYield - expLoss, macDur, modDur, rateDur, convexity, ldv, fullYears, redemption, gain, projected, dataOk, months };
+}
+
+/**
+ * Налог, который зависит от всей подборки, а не от одного выпуска (только для купленного сейчас):
+ * 1) ЛДВ: по выпускам, погашаемым в одном календарном году, освобождается не больше
+ *    Кцб × 3 млн ₽, где Кцб = Σ(Vi·Ki)/ΣVi (Vi — сумма погашения, Ki — полные годы владения);
+ * 2) резидент (ставка 13%): инвестиционный доход года сверх 2,4 млн ₽ облагается по 15% —
+ *    берём эффективную ставку года для всех его выплат.
+ * Другие доходы и бумаги инвестора за тот же год сюда не входят — их пользователь видит в пояснении.
+ */
+export function basketTax(held: { c: BondCalc; qty: number }[], p: { tax: boolean; taxPct: number }) {
+  const yearOf = (iso: string) => Number(iso.slice(0, 4));
+  const ldvTaxable = new Map<number, number>();
+  const capped: { year: number; limit: number }[] = [];
+  const rates = new Map<number, number>();
+  const over: number[] = [];
+  if (!p.tax) return { ldvTaxable, capped, rates, over };
+
+  const ldvYears = new Map<number, { gain: number; v: number; vk: number }>();
+  held.forEach(({ c, qty }) => {
+    if (!c.ldv || c.gain <= 0 || qty <= 0) return;
+    const y = yearOf(c.until);
+    const a = ldvYears.get(y) ?? { gain: 0, v: 0, vk: 0 };
+    const v = qty * c.redemption;
+    a.gain += qty * c.gain;
+    a.v += v;
+    a.vk += v * c.fullYears;
+    ldvYears.set(y, a);
+  });
+  ldvYears.forEach((a, y) => {
+    const limit = (a.vk / a.v) * LDV_LIMIT_PER_YEAR;
+    if (a.gain > limit) {
+      ldvTaxable.set(y, (a.gain - limit) / a.gain);
+      capped.push({ year: y, limit });
+    }
+  });
+
+  if (p.taxPct === 13) {
+    const income = new Map<number, number>();
+    const add = (y: number, x: number) => income.set(y, (income.get(y) ?? 0) + x);
+    held.forEach(({ c, qty }) => {
+      if (qty <= 0) return;
+      c.flows.forEach((f) => f.taxBase && add(yearOf(f.date), qty * f.taxBase));
+      const y = yearOf(c.until);
+      add(y, qty * (c.gain > 0 && c.ldv ? c.gain * (ldvTaxable.get(y) ?? 0) : c.gain));
+    });
+    income.forEach((x, y) => {
+      if (x <= HIGH_RATE_FROM) return;
+      rates.set(y, (0.13 * HIGH_RATE_FROM + HIGH_RATE * (x - HIGH_RATE_FROM)) / x);
+      over.push(y);
+    });
+  }
+  capped.sort((a, c) => a.year - c.year);
+  over.sort((a, c) => a - c);
+  return { ldvTaxable, capped, rates, over };
 }
 
 /**
@@ -525,6 +620,18 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
   }
   const live = picks.filter((pk) => pk.qty > 0).sort((a, c) => a.until.localeCompare(c.until));
   const calcOf = new Map(chosen.map(({ c }) => [c.b.secid, c]));
+  // налог по всей подборке (лимит ЛДВ, 15% сверх 2,4 млн ₽): отбор уже сделан по оценкам отдельных выпусков,
+  // здесь пересчитываем потоки и доходности выбранных бумаг с поправками
+  const bt = basketTax(live.map((pk) => ({ c: calcOf.get(pk.bond.secid)!, qty: pk.qty })), p);
+  if (bt.capped.length || bt.over.length) {
+    live.forEach((pk) => {
+      const c0 = calcOf.get(pk.bond.secid)!;
+      const c = analyzeBond(c0.b, p, curve, now, lgd, { rateFor: (y) => bt.rates.get(y) ?? tau, ldvTaxable: bt.ldvTaxable.get(Number(c0.until.slice(0, 4))) ?? 0 });
+      calcOf.set(pk.bond.secid, c);
+      pk.netYield = c.netYield;
+      pk.expYield = c.expYield;
+    });
+  }
   if (picks.length && !live.length && p.amount > 0) notes.push({ key: "too_small", tone: "warn" });
 
   const spent = live.reduce((s, pk) => s + pk.cost, 0);
@@ -641,6 +748,8 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
   if (live.some((pk) => pk.bond.coupon_type === "linker")) notes.push({ key: "linker_real" });
   const ldvN = live.filter((pk) => pk.ldv).length;
   if (ldvN && p.tax) notes.push({ key: "ldv", vars: { count: ldvN } });
+  bt.capped.forEach(({ year, limit }) => notes.push({ key: "ldv_cap", vars: { year, limit: Math.round(limit / 100_000) / 10 }, tone: "warn" }));
+  if (bt.over.length) notes.push({ key: "tax_15", vars: { years: bt.over.join(", ") }, tone: "warn" });
 
   const avgYtm = wavg((pk) => pk.bond.ytm);
   const netYield = wavg((pk) => pk.netYield);
