@@ -50,6 +50,8 @@ import {
   Calendar,
   TrendingUp,
   FileText,
+  Landmark,
+  ChevronRight,
 } from "lucide-react";
 import { Position, Currency } from "@/types";
 import { cn } from "@/lib/utils";
@@ -391,6 +393,26 @@ export default function PortfolioPage() {
     { key: "crypto", label: t("portfolio.tabs.crypto", "Крипто") },
   ];
 
+  // ---------- телефон ----------
+  const mobileRows = positions.filter((p) => ptab === "all" || (p.assetClass || "stock") === ptab);
+  const posValue = (p: Position) => convertCurrency(p.quantity * p.currentPrice, p.currency, defaultCurrency);
+  const accruedTotal = positions.reduce((s, p) => s + convertCurrency(p.quantity * ((p as LivePosition).accrued || 0), p.currency, defaultCurrency), 0);
+  const brokerNames = brokerageAccounts.map((a) => a.name).join(", ");
+  const bondAccrual = positions
+    .filter((p) => p.assetClass === "bond" && ((p as LivePosition).accrued || 0) > 0)
+    .map((p) => {
+      const info = bonds[p.symbol.toUpperCase()];
+      const period = info?.coupon_period || 0;
+      const next = info?.next_coupon ? new Date(info.next_coupon) : null;
+      const last = next && period ? new Date(next.getTime() - period * 86400000) : null;
+      const passed = last ? Math.max(0, Math.min(period, Math.round((Date.now() - last.getTime()) / 86400000))) : 0;
+      return { p, total: p.quantity * ((p as LivePosition).accrued || 0), next, last, period, passed };
+    });
+  const todayIso = format(new Date(), "yyyy-MM-dd");
+  const yearAheadIso = format(addMonths(new Date(), 12), "yyyy-MM-dd");
+  const upcoming = payoutForecast.events.filter((e) => e.date >= todayIso).slice(0, 4);
+  const yearPayouts = payoutForecast.events.filter((e) => e.date >= todayIso && e.date < yearAheadIso).reduce((s, e) => s + e.net, 0);
+
   const fieldCls =
     "flex h-[46px] items-center rounded-xl border border-[#2A2E27] bg-[#0E0F0E] px-4 focus-within:border-[#C6F24E]";
   const inputCls =
@@ -398,7 +420,219 @@ export default function PortfolioPage() {
 
   return (
     <ProtectedRoute>
-      <div className="flex flex-col gap-5 pb-20 md:pb-6 text-[#F1F3EE]">
+      <div className="flex flex-col gap-5 pb-2 text-[#F1F3EE] md:pb-6">
+        {/* ===== ТЕЛЕФОН ===== */}
+        <div className="flex flex-col gap-4 md:hidden">
+          <header className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <h1 className="m-0 text-[22px] font-bold tracking-[-0.02em]">{t("common.portfolio", "Портфель")}</h1>
+              <div className="truncate text-[13px] text-[#8D9388]">{posCountLabel(positions.length)}{brokerNames ? ` · ${brokerNames}` : ""}</div>
+            </div>
+            <button
+              type="button"
+              onClick={() => handleOpenDialog()}
+              disabled={brokerageAccounts.length === 0}
+              aria-label={t("portfolio.add_position")}
+              className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] bg-[#C6F24E] text-[#10170A] transition-transform active:scale-[0.97] disabled:opacity-50"
+            >
+              <Plus className="h-5 w-5" strokeWidth={2.4} aria-hidden="true" />
+            </button>
+          </header>
+
+          {/* стоимость */}
+          <section aria-label={t("portfolio.value_title", "Стоимость портфеля")} className="rounded-[24px] border border-[#2A3122] bg-[linear-gradient(160deg,#1B2114_0%,#151714_60%)] p-5">
+            <div className="text-[13px] font-medium text-[#A2A89C]">{t("portfolio.value_title", "Стоимость портфеля")}</div>
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+              <span className="text-[36px] font-bold leading-[1.15] tracking-[-0.03em]">{fmtMoney(metrics.totalValue + brokerCash, defaultCurrency)}</span>
+              {metrics.totalCost > 0 && (
+                <span className="rounded-full px-2.5 py-1 text-[13px] font-semibold" style={metrics.totalPnL >= 0 ? { background: "rgba(110,231,160,0.14)", color: "#6EE7A0" } : { background: "rgba(248,113,113,0.14)", color: "#F87171" }}>
+                  {signedPct(metrics.pct)}
+                </span>
+              )}
+            </div>
+            <div className="text-[13px] text-[#8D9388]">
+              {t("portfolio.in_securities", "В бумагах")} {fmtMoney(metrics.totalValue, defaultCurrency)} · {t("portfolio.free_cash", "Свободные деньги")} {fmtMoney(brokerCash, defaultCurrency)}
+            </div>
+            <div className="mt-4 grid grid-cols-3 gap-2">
+              <div className="min-w-0">
+                <div className="text-xs text-[#8D9388]">{t("portfolio.invested_short", "Вложено")}</div>
+                <div className="truncate text-[15px] font-bold">{fmtMoney(metrics.totalCost, defaultCurrency)}</div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs text-[#8D9388]">{t("portfolio.profit_short", "Прибыль")}</div>
+                <div className="truncate text-[15px] font-bold" style={{ color: metrics.totalPnL >= 0 ? "#6EE7A0" : "#F87171" }}>{signedMoney(metrics.totalPnL, defaultCurrency)}</div>
+              </div>
+              <div className="min-w-0">
+                <div className="text-xs text-[#8D9388]">{t("portfolio.nkd", "НКД")}</div>
+                <div className="truncate text-[15px] font-bold text-[#7DD3FC]">{accruedTotal > 0 ? "+" : ""}{fmtMoney(accruedTotal, defaultCurrency)}</div>
+              </div>
+            </div>
+          </section>
+
+          {/* распределение */}
+          <section aria-label={t("portfolio.allocation_title")} className="rounded-[22px] border border-[#232721] bg-[#151714] p-[18px]">
+            <h2 className="m-0 text-[17px] font-bold">{t("portfolio.allocation_title")}</h2>
+            <div className="mt-0.5 text-[13px] text-[#8D9388]">{ui.hideCash ? t("portfolio.without_cash", "Без наличных") : t("portfolio.with_cash", "С наличными")} {fmtMoney(allocation.total, defaultCurrency)}</div>
+            {allocation.items.length === 0 ? (
+              <div className="mt-3 text-[13px] text-[#8D9388]">{t("portfolio.no_positions")}</div>
+            ) : (
+              <>
+                <div className="mt-3.5 flex h-3 gap-[3px]" role="img" aria-label={allocation.items.map((x) => `${x.name} ${Math.round((x.value / allocation.total) * 100)}%`).join(", ")}>
+                  {allocation.items.map((x) => (
+                    <span key={x.key} className="min-w-1 rounded" style={{ flex: `${x.value.toFixed(2)} 1 0`, background: x.color }} />
+                  ))}
+                </div>
+                <div className="mt-3.5 grid grid-cols-2 gap-x-4 gap-y-2">
+                  {allocation.items.map((x) => (
+                    <div key={x.key} className="flex items-center gap-2 text-[13.5px]">
+                      <span className="h-2.5 w-2.5 flex-none rounded-[3px]" style={{ background: x.color }} />
+                      <span className="min-w-0 flex-1 truncate text-[#C9CEC3]">{x.name}</span>
+                      <span className="font-bold">{Math.round((x.value / allocation.total) * 100)}%</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+          </section>
+
+          {/* позиции */}
+          <section aria-label={t("portfolio.positions_title", "Позиции")}>
+            <div className="mb-2.5 flex items-baseline justify-between gap-2">
+              <h2 className="m-0 text-[17px] font-bold">{t("portfolio.positions_title", "Позиции")}</h2>
+              <span className="truncate text-[13px] text-[#8D9388]">
+                {mobileRows.length} {t("portfolio.of_word", "из")} {positions.length} · {fmtMoney(mobileRows.reduce((s, p) => s + posValue(p), 0), defaultCurrency)}
+              </span>
+            </div>
+            <div role="group" aria-label={t("portfolio.asset_type", "Тип актива")} className="no-scrollbar -mx-4 mb-3 flex snap-x gap-2 overflow-x-auto px-4 pb-1">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  aria-pressed={ptab === tab.key}
+                  onClick={() => setPtab(tab.key)}
+                  className={cn("h-[38px] flex-none snap-start rounded-xl border px-4 text-[13.5px] font-semibold", ptab === tab.key ? "border-[#C6F24E] bg-[rgba(198,242,78,0.10)] text-[#F1F3EE]" : "border-[#2A2E27] text-[#A2A89C]")}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+            <div className="overflow-hidden rounded-[20px] border border-[#232721] bg-[#151714]">
+              {mobileRows.length === 0 && (
+                <div className="px-4 py-6 text-center text-[13px] text-[#8D9388]">
+                  {ptab === "bond" ? t("portfolio.no_bonds_title", "Облигаций пока нет") : t("portfolio.no_positions")}
+                </div>
+              )}
+              {mobileRows.map((p, i) => {
+                const valueNative = p.quantity * p.currentPrice;
+                const plNative = valueNative - p.quantity * p.avgPrice;
+                const plPct = p.avgPrice > 0 ? (p.currentPrice / p.avgPrice - 1) * 100 : 0;
+                const accrued = p.quantity * ((p as LivePosition).accrued || 0);
+                const qty = `${fmtNum(p.quantity, p.quantity % 1 ? 2 : 0)} ${t("portfolio.pcs", "шт.")}`;
+                return (
+                  <Link
+                    key={`${p.symbol}-${p.accountId}`}
+                    href={`/portfolio/${encodeURIComponent(p.symbol)}${p.assetClass === "bond" ? "?cls=bond" : ""}`}
+                    className={cn("flex items-center gap-3 p-3.5 text-inherit no-underline active:bg-[#1A1D19]", i > 0 && "border-t border-[#1E211C]")}
+                  >
+                    <SecurityLogo key={p.symbol} symbol={p.symbol} hint={p.assetClass === "crypto" ? "crypto" : p.currency === "RUB" ? "moex" : "global"} size={44} radius={14} color={logoColor(p.symbol)} />
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="truncate text-[15px] font-bold">{p.symbol}</span>
+                      <span className="truncate text-[12.5px] text-[#8D9388]">{p.name} · {qty}{p.currency !== defaultCurrency ? ` · ${fmtMoney(p.currentPrice, p.currency)}` : ""}</span>
+                      {accrued > 0 && (
+                        <span className="mt-0.5 self-start rounded-full bg-[rgba(125,211,252,0.12)] px-2 py-0.5 text-[11.5px] font-semibold text-[#7DD3FC]">{t("portfolio.nkd", "НКД")} {fmtMoney(accrued, p.currency)}</span>
+                      )}
+                    </span>
+                    <span className="flex flex-col items-end gap-0.5">
+                      <span className="whitespace-nowrap text-[15px] font-bold">{fmtMoney(posValue(p), defaultCurrency)}</span>
+                      <span className="whitespace-nowrap text-[12.5px] font-semibold" style={{ color: plNative >= 0 ? "#6EE7A0" : "#F87171" }}>
+                        {signedMoney(convertCurrency(plNative, p.currency, defaultCurrency), defaultCurrency)} · {signedPct(plPct)}
+                      </span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* НКД по облигациям */}
+          {(ptab === "all" || ptab === "bond") && bondAccrual.length > 0 && (
+            <section aria-label={t("portfolio.nkd_title", "НКД по облигациям")} className="flex flex-col gap-3.5 rounded-[22px] border border-[#232721] bg-[#151714] p-[18px]">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="m-0 text-[17px] font-bold">{t("portfolio.nkd_title", "НКД по облигациям")}</h2>
+                  <div className="mt-0.5 text-[12.5px] text-[#8D9388]">{t("portfolio.nkd_since", "накоплено с последних купонов")}</div>
+                </div>
+                <div className="text-right text-xl font-bold text-[#7DD3FC]">{fmtMoney(accruedTotal, defaultCurrency)}</div>
+              </div>
+              {bondAccrual.map(({ p, total, next, last, period, passed }) => {
+                const pct = period ? Math.round((passed / period) * 100) : 0;
+                return (
+                  <div key={`${p.symbol}-${p.accountId}`}>
+                    <div className="flex justify-between gap-2 text-sm">
+                      <span className="truncate font-semibold">{p.symbol} · {fmtNum(p.quantity, 0)} {t("portfolio.pcs", "шт.")}</span>
+                      <span className="font-bold text-[#7DD3FC]">{fmtMoney(total, p.currency)}</span>
+                    </div>
+                    {period > 0 && (
+                      <>
+                        <div className="mt-2 h-1.5 rounded-[3px] bg-[#232721]" role="img" aria-label={`${pct}%`}>
+                          <div className="h-1.5 rounded-[3px] bg-[#7DD3FC]" style={{ width: `${pct}%` }} />
+                        </div>
+                        <div className="mt-1.5 flex justify-between text-xs text-[#8D9388]">
+                          <span>{last ? format(last, "d MMM", { locale: dateLocale }) : ""}</span>
+                          <span>{t("portfolio.days_of", "{{n}} из {{m}} дн.", { n: passed, m: period })}</span>
+                          <span>{next ? format(next, "d MMM", { locale: dateLocale }) : ""}</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+              <p className="m-0 text-[12.5px] text-[#8D9388]">{t("portfolio.nkd_note", "При продаже покупатель доплатит НКД вам, в день купона он обнуляется.")}</p>
+            </section>
+          )}
+
+          {/* ближайшие выплаты */}
+          {upcoming.length > 0 && (
+            <section aria-label={t("portfolio.upcoming", "Ближайшие выплаты")} className="overflow-hidden rounded-[22px] border border-[#232721] bg-[#151714] pb-2">
+              <div className="flex items-baseline justify-between gap-2 px-[18px] pb-1.5 pt-4">
+                <h2 className="m-0 text-[17px] font-bold">{t("portfolio.upcoming", "Ближайшие выплаты")}</h2>
+                <span className="text-[13px] text-[#8D9388]">≈ {fmtMoney(yearPayouts, defaultCurrency, 0)} {t("portfolio.per_year_short", "за год")}</span>
+              </div>
+              {upcoming.map((e) => {
+                const d = new Date(`${e.date}T00:00:00`);
+                return (
+                  <div key={e.key} className="flex items-center gap-3 px-[18px] py-2.5">
+                    <span className="flex h-10 w-10 flex-none flex-col items-center justify-center rounded-xl bg-[#1E211C]">
+                      <span className="text-sm font-bold leading-none">{format(d, "d")}</span>
+                      <span className="text-[10.5px] text-[#8D9388]">{format(d, "MMM", { locale: dateLocale }).replace(".", "")}</span>
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate font-semibold">{e.symbol}</span>
+                      <span className="truncate text-[12.5px] text-[#8D9388]">
+                        {e.kind === "coupon" ? t("portfolio.coupon", "Купон") : t("portfolio.dividend", "Дивиденд")} · {fmtNum(e.qty, e.qty % 1 ? 2 : 0)} × {fmtMoney(e.perUnit, e.unitCurrency)}
+                      </span>
+                    </span>
+                    <span className="whitespace-nowrap font-bold text-[#6EE7A0]">+{fmtMoney(e.net, defaultCurrency)}</span>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          <Link href="/bonds" className="flex items-center gap-3.5 rounded-[20px] border border-[rgba(198,242,78,0.35)] bg-[rgba(198,242,78,0.08)] px-[18px] py-4 text-[#F1F3EE] no-underline transition-transform active:scale-[0.97]">
+            <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#C6F24E] text-[#10170A]">
+              <Landmark className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
+            </span>
+            <span className="flex flex-1 flex-col">
+              <span className="font-bold">{t("bonds.pick", "Подобрать облигации")}</span>
+              <span className="text-[12.5px] text-[#A2A89C]">{t("portfolio.pick_bonds_sub", "по сумме, сроку и стратегии")}</span>
+            </span>
+            <ChevronRight className="h-5 w-5 text-[#C6F24E]" aria-hidden="true" />
+          </Link>
+        </div>
+
+        {/* ===== КОМПЬЮТЕР ===== */}
+        <div className="hidden md:contents">
         {/* HEADER */}
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -885,6 +1119,8 @@ export default function PortfolioPage() {
           taxPct={tax.taxPct}
           loading={payLoading}
         />
+
+        </div>
 
         {/* RECEIVED PAYOUTS */}
         <ReceivedPayoutsCard

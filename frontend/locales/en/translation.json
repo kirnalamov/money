@@ -645,7 +645,18 @@
     "period_all": "All time",
     "no_div_year": "No dividends in a year",
     "in_securities": "In securities",
-    "free_cash": "Free cash"
+    "free_cash": "Free cash",
+    "invested_short": "Invested",
+    "profit_short": "Profit",
+    "of_word": "of",
+    "asset_type": "Asset type",
+    "pcs": "pcs",
+    "nkd_title": "Accrued interest on bonds",
+    "nkd_since": "accrued since the last coupons",
+    "days_of": "{{n}} of {{m}} days",
+    "nkd_note": "When you sell, the buyer pays you the accrued interest; it resets on the coupon date.",
+    "per_year_short": "a year",
+    "pick_bonds_sub": "by amount, term and strategy"
   },
   "savings": {
     "title": "Savings & Goals",
@@ -1793,7 +1804,14 @@
       "manual_value_ph": "Amount, {{c}}",
       "manual_add": "Add",
       "manual_open": "Add a payout manually"
-    }
+    },
+    "metrics_short": "Metrics",
+    "events_short": "Events",
+    "ops_short": "Transactions",
+    "back": "Back to portfolio",
+    "share_of": "{{v}} of portfolio",
+    "details": "Details",
+    "sections": "Sections"
   },
   "bondsGuide": {
     "strategies": {

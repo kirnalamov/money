@@ -645,7 +645,18 @@
     "period_all": "Всё время",
     "no_div_year": "Без дивидендов за год",
     "in_securities": "В бумагах",
-    "free_cash": "Свободные деньги"
+    "free_cash": "Свободные деньги",
+    "invested_short": "Вложено",
+    "profit_short": "Прибыль",
+    "of_word": "из",
+    "asset_type": "Тип актива",
+    "pcs": "шт.",
+    "nkd_title": "НКД по облигациям",
+    "nkd_since": "накоплено с последних купонов",
+    "days_of": "{{n}} из {{m}} дн.",
+    "nkd_note": "При продаже покупатель доплатит НКД вам, в день купона он обнуляется.",
+    "per_year_short": "за год",
+    "pick_bonds_sub": "по сумме, сроку и стратегии"
   },
   "savings": {
     "title": "Цели и Накопления",
@@ -1793,7 +1804,14 @@
       "manual_value_ph": "Сумма, {{c}}",
       "manual_add": "Добавить",
       "manual_open": "Добавить выплату вручную"
-    }
+    },
+    "metrics_short": "Показатели",
+    "events_short": "События",
+    "ops_short": "Операции",
+    "back": "Назад в портфель",
+    "share_of": "{{v}} портфеля",
+    "details": "Подробности",
+    "sections": "Разделы"
   },
   "bondsGuide": {
     "strategies": {
