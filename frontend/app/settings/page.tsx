@@ -1,57 +1,187 @@
-"use client"
+"use client";
 
-import ProtectedRoute from "@/components/auth/protected-route";
-
-import { ModeToggle } from "@/components/mode-toggle";
-import { LanguageToggle } from "@/components/language-toggle";
-import { CurrencyToggle } from "@/components/currency-toggle";
+import { useEffect, useState } from "react";
+import { useTheme } from "next-themes";
 import { useTranslation } from "react-i18next";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Palette, Globe, Coins, Database, Trash2, Tags, Tag as TagIcon, LayoutList } from "lucide-react";
+import { Check, Trash2, X } from "lucide-react";
+import ProtectedRoute from "@/components/auth/protected-route";
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
-import { useStore } from "@/lib/store";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { useState } from "react";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
+import { Currency } from "@/types";
+
+const SECTIONS = ["appearance", "region", "categories", "tags", "data"] as const;
+const THEMES = [
+  { id: "dark", preview: "#0E0F0E" },
+  { id: "light", preview: "#F4F5F2" },
+  { id: "system", preview: "linear-gradient(90deg,#F4F5F2 50%,#0E0F0E 50%)" },
+] as const;
+const CURRENCIES: { code: Currency; symbol: string }[] = [
+  { code: "USD", symbol: "$" },
+  { code: "EUR", symbol: "€" },
+  { code: "GBP", symbol: "£" },
+  { code: "RUB", symbol: "₽" },
+];
+
+function Section({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-title`} className="scroll-mt-6 rounded-[20px] border bg-card p-6 sm:px-7">
+      <h2 id={`${id}-title`} className="text-[17px] font-semibold">
+        {title}
+      </h2>
+      <p className="mb-5 mt-1 text-[13.5px] text-muted-foreground">{description}</p>
+      {children}
+    </section>
+  );
+}
+
+function SettingRow({ label, hint, htmlFor, children, last }: { label: React.ReactNode; hint: string; htmlFor?: string; children: React.ReactNode; last?: boolean }) {
+  return (
+    <div className={cn("flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-[18px] first:pt-0", !last && "border-b")}>
+      <div className="min-w-0 flex-[1_1_260px]">
+        <label htmlFor={htmlFor} className="text-sm font-semibold">
+          {label}
+        </label>
+        <div className="mt-0.5 text-[12.5px] text-muted-foreground">{hint}</div>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** Pill with a colour dot; click opens an edit popover, × deletes. */
+function EditableChip({
+  name,
+  color,
+  prefix = "",
+  onSave,
+  onDelete,
+  editTitle,
+  deleteLabel,
+}: {
+  name: string;
+  color?: string;
+  prefix?: string;
+  onSave: (v: { name: string; color: string }) => void;
+  onDelete: () => void;
+  editTitle: string;
+  deleteLabel: string;
+}) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState({ name, color: color || "#8D9388" });
+
+  return (
+    <span className="flex h-[38px] items-center gap-1 rounded-full border bg-secondary pl-1 pr-1.5">
+      <Popover
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o);
+          if (o) setDraft({ name, color: color || "#8D9388" });
+        }}
+      >
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="flex h-[30px] items-center gap-2 rounded-full pl-3 pr-1 text-[13.5px] font-medium hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            aria-label={`${editTitle}: ${prefix}${t(name)}`}
+          >
+            <span className="h-[9px] w-[9px] rounded-full" style={{ backgroundColor: color || "#8D9388" }} />
+            {prefix}
+            {t(name)}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-72 space-y-3 p-4" align="start">
+          <h4 className="text-sm font-semibold">{editTitle}</h4>
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              aria-label={t("settings_page.color")}
+              value={draft.color}
+              onChange={(e) => setDraft({ ...draft, color: e.target.value })}
+              className="h-11 w-12 flex-none cursor-pointer rounded-xl border border-input bg-background p-1"
+            />
+            <Input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} aria-label={t("settings_page.name")} />
+          </div>
+          <Button
+            size="sm"
+            className="w-full"
+            onClick={() => {
+              if (!draft.name.trim()) return;
+              onSave({ name: draft.name.trim(), color: draft.color });
+              setOpen(false);
+            }}
+          >
+            {t("common.save")}
+          </Button>
+        </PopoverContent>
+      </Popover>
+      <button
+        type="button"
+        onClick={onDelete}
+        aria-label={deleteLabel}
+        className="flex h-[26px] w-[26px] items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-red-500/15 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring dark:hover:text-[#F87171]"
+      >
+        <X className="h-3 w-3" strokeWidth={2.4} />
+      </button>
+    </span>
+  );
+}
 
 export default function SettingsPage() {
-  const { t } = useTranslation();
-  const { categories, tags, addCategory, updateCategory, deleteCategory, addTag, updateTag, deleteTag } = useStore();
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [newTagName, setNewTagName] = useState("");
+  const { t, i18n } = useTranslation();
+  const { theme, setTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const {
+    categories,
+    tags,
+    addCategory,
+    updateCategory,
+    deleteCategory,
+    addTag,
+    updateTag,
+    deleteTag,
+    defaultCurrency,
+    setDefaultCurrency,
+  } = useStore();
+  const [newCategory, setNewCategory] = useState("");
+  const [newTag, setNewTag] = useState("");
   const [catError, setCatError] = useState("");
   const [tagError, setTagError] = useState("");
-  const [editingCategory, setEditingCategory] = useState<{ id: number; name: string; color: string } | null>(null);
-  const [editingTag, setEditingTag] = useState<{ id: number; name: string; color: string } | null>(null);
 
+  const lang = i18n.language?.startsWith("ru") ? "ru" : "en";
 
   const handleAddCategory = async () => {
     setCatError("");
-    if (newCategoryName.trim()) {
-      try {
-        await addCategory({ name: newCategoryName.trim() });
-        setNewCategoryName("");
-      } catch (e: any) {
-        setCatError("Failed to add category. Please try again.");
-      }
+    const name = newCategory.trim();
+    if (!name) return;
+    try {
+      await addCategory({ name });
+      setNewCategory("");
+    } catch {
+      setCatError(t("settings_page.add_category_error"));
     }
   };
 
   const handleAddTag = async () => {
-  	setTagError("");
-    if (newTagName.trim()) {
-      try {
-        await addTag({ name: newTagName.trim() });
-        setNewTagName("");
-      } catch (e: any) {
-        setTagError("Failed to add tag. Please try again.");
-      }
+    setTagError("");
+    const name = newTag.trim().replace(/^#/, "");
+    if (!name) return;
+    try {
+      await addTag({ name });
+      setNewTag("");
+    } catch {
+      setTagError(t("settings_page.add_tag_error"));
     }
   };
 
   const handleReset = () => {
-    if (confirm("Are you sure you want to reset all data? This action cannot be undone.")) {
+    if (confirm(t("settings_page.reset_confirm"))) {
       localStorage.clear();
       window.location.reload();
     }
@@ -59,237 +189,209 @@ export default function SettingsPage() {
 
   return (
     <ProtectedRoute>
-      <div className="space-y-6 pb-10 max-w-4xl mx-auto">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight">{t('settings.title')}</h2>
-          <p className="text-muted-foreground mt-1">Manage your application preferences and data.</p>
-        </div>
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title={t("settings.title")}
+          subtitle={t("settings_page.subtitle")}
+          actions={
+            <span className="flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1.5 text-[12.5px] font-semibold text-emerald-600 dark:text-[#6EE7A0]">
+              <Check className="h-3.5 w-3.5" strokeWidth={2.4} />
+              {t("settings_page.autosave")}
+            </span>
+          }
+        />
 
-        <div className="grid gap-6">
-          {/* Appearance Section */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Palette className="h-5 w-5 text-primary" />
-                <CardTitle>{t('settings.appearance')}</CardTitle>
-              </div>
-              <CardDescription>Customize the look and feel of the application.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <span className="font-medium">{t('settings.theme_mode')}</span>
-                  <p className="text-xs text-muted-foreground">Select light or dark mode.</p>
-                </div>
-                <ModeToggle />
-              </div>
-            </CardContent>
-          </Card>
+        <div className="flex flex-wrap items-start gap-6">
+          <nav aria-label={t("settings_page.sections_label")} className="hidden flex-[0_0_200px] flex-col gap-0.5 lg:sticky lg:top-6 lg:flex">
+            {SECTIONS.map((s) => (
+              <a
+                key={s}
+                href={`#${s}`}
+                className="rounded-[10px] px-3.5 py-2.5 font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              >
+                {t(`settings_page.sections.${s}`)}
+              </a>
+            ))}
+          </nav>
 
-          {/* Regional Settings */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Globe className="h-5 w-5 text-primary" />
-                <CardTitle>Regional Settings</CardTitle>
+          <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-5">
+            {/* APPEARANCE */}
+            <Section id="appearance" title={t("settings.appearance")} description={t("settings_page.appearance_desc")}>
+              <div role="radiogroup" aria-label={t("settings.theme_mode")} className="flex flex-wrap gap-3.5">
+                {THEMES.map((th) => {
+                  const active = mounted && theme === th.id;
+                  return (
+                    <button
+                      key={th.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={active}
+                      onClick={() => setTheme(th.id)}
+                      className={cn(
+                        "flex-[1_1_170px] rounded-2xl border-2 bg-background/60 p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-[240px]",
+                        active ? "border-primary" : "border-border hover:border-muted-foreground/40"
+                      )}
+                    >
+                      <span className="relative block h-[84px] overflow-hidden rounded-[10px] border border-black/5" style={{ background: th.preview }}>
+                        <span className="absolute inset-y-0 left-0 w-[22%] bg-neutral-500/20" />
+                        <span className="absolute left-[30%] top-3.5 h-2 w-[30%] rounded bg-neutral-500/50" />
+                        <span className="absolute left-[30%] right-[10%] top-8 h-[30px] rounded-md bg-neutral-500/20" />
+                        <span className="absolute right-[10%] top-3 h-3 w-[18px] rounded bg-[#C6F24E]" />
+                      </span>
+                      <span className="mt-3 flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 flex-col gap-px">
+                          <span className="text-sm font-semibold">{t(`settings_page.themes.${th.id}`)}</span>
+                          <span className="text-xs text-muted-foreground">{t(`settings_page.themes.${th.id}_note`)}</span>
+                        </span>
+                        <span
+                          className={cn(
+                            "flex h-5 w-5 flex-none items-center justify-center rounded-full border-2",
+                            active ? "border-primary bg-primary" : "border-input"
+                          )}
+                        >
+                          {active && <Check className="h-3 w-3 text-primary-foreground" strokeWidth={3} />}
+                        </span>
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
-              <CardDescription>Configure language and currency preferences.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <span className="font-medium">{t('settings.interface_language')}</span>
-                  <p className="text-xs text-muted-foreground">Change the language of the application.</p>
-                </div>
-                <LanguageToggle />
-              </div>
-              <Separator />
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <span className="font-medium">{t('settings.default_currency')}</span>
-                    <Coins className="h-4 w-4 text-muted-foreground" />
-                  </div>
-                  <p className="text-xs text-muted-foreground">Select your primary currency for reporting.</p>
-                </div>
-                <CurrencyToggle />
-              </div>
-            </CardContent>
-          </Card>
+            </Section>
 
-          {/* Categories and Tags Management */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Tags className="h-5 w-5 text-primary" />
-                <CardTitle>Custom Classifications</CardTitle>
-              </div>
-              <CardDescription>Manage your custom categories and tags.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              {/* Categories */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 font-medium">
-                  <LayoutList className="h-4 w-4" /> Categories
-                </div>
-                <div className="flex gap-2">
-                  <Input 
-                    placeholder="New category name..." 
-                    value={newCategoryName} 
-                    onChange={(e) => setNewCategoryName(e.target.value)} 
-                    onKeyDown={(e) => e.key === 'Enter' && handleAddCategory()}
-                  />
-                  <Button onClick={handleAddCategory}>Add</Button>
-                </div>
-                {catError && <p className="text-sm text-destructive font-medium">{catError}</p>}
-                <div className="flex flex-wrap gap-2">
-                  {categories.map((cat) => (
-                    <Popover key={cat.id} onOpenChange={(open) => {
-                      if (open) setEditingCategory({ id: cat.id, name: cat.name, color: cat.color || '#cccccc' });
-                      else setEditingCategory(null);
-                    }}>
-                      <PopoverTrigger asChild>
-                        <button className="flex items-center gap-1.5 bg-secondary text-secondary-foreground px-3 py-1 rounded-full text-sm hover:ring-2 hover:ring-primary/50 transition-all focus:outline-none focus:ring-2 focus:ring-primary/50">
-                          <div className="w-3 h-3 rounded-full border border-black/10 dark:border-white/10" style={{ backgroundColor: cat.color || '#cccccc' }} />
-                          {cat.name}
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-64 p-4 space-y-4 shadow-xl">
-                        <div className="space-y-3">
-                          <h4 className="font-medium text-sm flex items-center gap-2"><LayoutList className="w-4 h-4" /> Edit Category</h4>
-                          <div className="flex gap-2 items-center">
-                            <Input
-                              type="color"
-                              value={editingCategory?.id === cat.id ? editingCategory.color : (cat.color || '#cccccc')}
-                              className="w-12 h-10 p-1 cursor-pointer shrink-0"
-                              onChange={(e) => setEditingCategory(prev => prev ? { ...prev, color: e.target.value } : null)}
-                            />
-                            <Input
-                              type="text"
-                              value={editingCategory?.id === cat.id ? editingCategory.name : cat.name}
-                              className="w-full h-10"
-                              onChange={(e) => setEditingCategory(prev => prev ? { ...prev, name: e.target.value } : null)}
-                            />
-                          </div>
-                          <Button 
-                            size="sm" 
-                            className="w-full" 
-                            onClick={() => {
-                              if (editingCategory && editingCategory.name.trim()) {
-                                updateCategory(cat.id, { name: editingCategory.name.trim(), color: editingCategory.color });
-                                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); // Close popover
-                              }
-                            }}
-                          >
-                            {t('common.save')}
-                          </Button>
-                        </div>
-                        <Separator />
-                        <Button variant="destructive" size="sm" className="w-full" onClick={() => deleteCategory(cat.id)}>
-                          <Trash2 className="h-4 w-4 mr-2" /> Delete Category
-                        </Button>
-                      </PopoverContent>
-                    </Popover>
-                  ))}
-                  {categories.length === 0 && <span className="text-xs text-muted-foreground">No custom categories.</span>}
-                </div>
-              </div>
+            {/* REGION */}
+            <Section id="region" title={t("settings_page.sections.region")} description={t("settings_page.region_desc")}>
+              <SettingRow htmlFor="settings-lang" label={t("settings.interface_language")} hint={t("settings_page.language_hint")}>
+                <Select
+                  value={lang}
+                  onValueChange={(v) => {
+                    i18n.changeLanguage(v);
+                    localStorage.setItem("i18nextLng", v);
+                  }}
+                >
+                  <SelectTrigger id="settings-lang" className="w-full font-semibold sm:w-[240px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="ru">Русский</SelectItem>
+                    <SelectItem value="en">English</SelectItem>
+                  </SelectContent>
+                </Select>
+              </SettingRow>
+              <SettingRow htmlFor="settings-currency" label={t("settings.default_currency")} hint={t("settings_page.currency_hint")} last>
+                <Select value={defaultCurrency} onValueChange={(v) => setDefaultCurrency(v as Currency)}>
+                  <SelectTrigger id="settings-currency" className="w-full font-semibold sm:w-[240px]">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {CURRENCIES.map((c) => (
+                      <SelectItem key={c.code} value={c.code}>
+                        <span className="mr-2 inline-block w-4 text-muted-foreground">{c.symbol}</span>
+                        {t(`settings_page.currencies.${c.code}`)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </SettingRow>
+            </Section>
 
-              <Separator />
-
-              {/* Tags */}
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 font-medium">
-                  <TagIcon className="h-4 w-4" /> Tags
-                </div>
-                <div className="flex gap-2">
-                  <Input 
-                    placeholder="New tag name..." 
-                    value={newTagName} 
-                    onChange={(e) => setNewTagName(e.target.value)} 
-                    onKeyDown={(e) => e.key === 'Enter' && handleAddTag()}
-                  />
-                  <Button onClick={handleAddTag}>Add</Button>
-                </div>
-                {tagError && <p className="text-sm text-destructive font-medium">{tagError}</p>}
-                <div className="flex flex-wrap gap-2">
-                  {tags.map((tag) => (
-                    <Popover key={tag.id} onOpenChange={(open) => {
-                      if (open) setEditingTag({ id: tag.id, name: tag.name, color: tag.color || '#cccccc' });
-                      else setEditingTag(null);
-                    }}>
-                      <PopoverTrigger asChild>
-                        <button className="flex items-center gap-1.5 bg-secondary text-secondary-foreground px-3 py-1 rounded-full text-sm hover:ring-2 hover:ring-primary/50 transition-all focus:outline-none focus:ring-2 focus:ring-primary/50">
-                          <div className="w-2.5 h-2.5 rounded-full border border-black/10 dark:border-white/10" style={{ backgroundColor: tag.color || '#cccccc' }} />
-                          #{tag.name}
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-64 p-4 space-y-4 shadow-xl">
-                        <div className="space-y-3">
-                          <h4 className="font-medium text-sm flex items-center gap-2"><TagIcon className="w-4 h-4" /> Edit Tag</h4>
-                          <div className="flex gap-2 items-center">
-                            <Input
-                              type="color"
-                              value={editingTag?.id === tag.id ? editingTag.color : (tag.color || '#cccccc')}
-                              className="w-12 h-10 p-1 cursor-pointer shrink-0"
-                              onChange={(e) => setEditingTag(prev => prev ? { ...prev, color: e.target.value } : null)}
-                            />
-                            <Input
-                              type="text"
-                              value={editingTag?.id === tag.id ? editingTag.name : tag.name}
-                              className="w-full h-10"
-                              onChange={(e) => setEditingTag(prev => prev ? { ...prev, name: e.target.value } : null)}
-                            />
-                          </div>
-                          <Button 
-                            size="sm" 
-                            className="w-full" 
-                            onClick={() => {
-                              if (editingTag && editingTag.name.trim()) {
-                                updateTag(tag.id, { name: editingTag.name.trim(), color: editingTag.color });
-                                document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })); // Close popover
-                              }
-                            }}
-                          >
-                            {t('common.save')}
-                          </Button>
-                        </div>
-                        <Separator />
-                        <Button variant="destructive" size="sm" className="w-full" onClick={() => deleteTag(tag.id)}>
-                          <Trash2 className="h-4 w-4 mr-2" /> Delete Tag
-                        </Button>
-                      </PopoverContent>
-                    </Popover>
-                  ))}
-                  {tags.length === 0 && <span className="text-xs text-muted-foreground">No custom tags.</span>}
-                </div>
-              </div>
-
-            </CardContent>
-          </Card>
-
-          {/* Data Management */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-2">
-                <Database className="h-5 w-5 text-primary" />
-                <CardTitle>Data Management</CardTitle>
-              </div>
-              <CardDescription>Manage your local data.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="flex items-center justify-between">
-                <div className="space-y-0.5">
-                  <span className="font-medium text-destructive">Reset Application</span>
-                  <p className="text-xs text-muted-foreground">Clear all local data and reset to default.</p>
-                </div>
-                <Button variant="destructive" size="sm" onClick={handleReset}>
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Reset Data
+            {/* CATEGORIES */}
+            <Section
+              id="categories"
+              title={t("settings_page.sections.categories")}
+              description={t("settings_page.categories_desc", { count: categories.length })}
+            >
+              <form
+                className="flex flex-wrap gap-2.5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAddCategory();
+                }}
+              >
+                <Input
+                  className="h-[46px] flex-[1_1_260px]"
+                  aria-label={t("settings_page.new_category")}
+                  placeholder={t("settings_page.new_category")}
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                />
+                <Button type="submit" className="h-[46px]" disabled={!newCategory.trim()}>
+                  {t("common.add")}
                 </Button>
+              </form>
+              {catError && <p className="mt-2 text-sm font-medium text-destructive">{catError}</p>}
+              <div className="mt-5 flex flex-wrap gap-2">
+                {categories.map((cat) => (
+                  <EditableChip
+                    key={cat.id}
+                    name={cat.name}
+                    color={cat.color}
+                    editTitle={t("settings_page.edit_category")}
+                    deleteLabel={t("settings_page.delete_category", { name: t(cat.name) })}
+                    onSave={(v) => updateCategory(cat.id, v)}
+                    onDelete={() => deleteCategory(cat.id)}
+                  />
+                ))}
+                {categories.length === 0 && <span className="text-[13px] text-muted-foreground">{t("settings_page.no_categories")}</span>}
               </div>
-            </CardContent>
-          </Card>
+            </Section>
+
+            {/* TAGS */}
+            <Section id="tags" title={t("settings_page.sections.tags")} description={t("settings_page.tags_desc")}>
+              <form
+                className="flex flex-wrap gap-2.5"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleAddTag();
+                }}
+              >
+                <div className="flex h-[46px] flex-[1_1_260px] items-center rounded-xl border border-input bg-background px-3.5 transition-[border-color,box-shadow] focus-within:border-primary focus-within:ring-[3px] focus-within:ring-primary/15">
+                  <span className="mr-0.5 text-muted-foreground" aria-hidden="true">
+                    #
+                  </span>
+                  <input
+                    className="h-full min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+                    aria-label={t("settings_page.new_tag")}
+                    placeholder={t("settings_page.new_tag")}
+                    value={newTag}
+                    onChange={(e) => setNewTag(e.target.value)}
+                  />
+                </div>
+                <Button type="submit" className="h-[46px]" disabled={!newTag.trim()}>
+                  {t("common.add")}
+                </Button>
+              </form>
+              {tagError && <p className="mt-2 text-sm font-medium text-destructive">{tagError}</p>}
+              <div className="mt-5 flex flex-wrap gap-2">
+                {tags.map((tag) => (
+                  <EditableChip
+                    key={tag.id}
+                    name={tag.name}
+                    color={tag.color}
+                    prefix="#"
+                    editTitle={t("settings_page.edit_tag")}
+                    deleteLabel={t("settings_page.delete_tag", { name: tag.name })}
+                    onSave={(v) => updateTag(tag.id, v)}
+                    onDelete={() => deleteTag(tag.id)}
+                  />
+                ))}
+                {tags.length === 0 && <span className="text-[13px] text-muted-foreground">{t("settings_page.no_tags")}</span>}
+              </div>
+            </Section>
+
+            {/* DATA */}
+            <Section id="data" title={t("settings_page.sections.data")} description={t("settings_page.data_desc")}>
+              <SettingRow label={<span className="text-red-600 dark:text-[#F87171]">{t("settings_page.reset_title")}</span>} hint={t("settings_page.reset_hint")} last>
+                <Button
+                  variant="outline"
+                  className="border-red-500/50 bg-transparent text-red-600 hover:bg-red-500/10 hover:text-red-600 dark:text-[#F87171] dark:hover:text-[#F87171]"
+                  onClick={handleReset}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  {t("settings_page.reset_button")}
+                </Button>
+              </SettingRow>
+            </Section>
+          </div>
         </div>
       </div>
     </ProtectedRoute>

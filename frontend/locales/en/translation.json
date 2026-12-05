@@ -569,5 +569,54 @@
       "settings": "Theme, language, currency",
       "profile": "Your stats and account"
     }
+  },
+  "settings_page": {
+    "subtitle": "Appearance, language, currency, categories and tags",
+    "autosave": "Changes are saved automatically",
+    "sections_label": "Settings sections",
+    "sections": {
+      "appearance": "Appearance",
+      "region": "Language & currency",
+      "categories": "Categories",
+      "tags": "Tags",
+      "data": "Data"
+    },
+    "appearance_desc": "Pick a theme. “System” follows your device settings.",
+    "themes": {
+      "dark": "Dark",
+      "dark_note": "Easy on the eyes",
+      "light": "Light",
+      "light_note": "For bright light",
+      "system": "System",
+      "system_note": "Matches your device"
+    },
+    "region_desc": "How text is shown and which currency totals use.",
+    "language_hint": "Menus, labels and hints",
+    "currency_hint": "Totals on Overview, Portfolio and Accounts are shown in it",
+    "currencies": {
+      "USD": "US dollar",
+      "EUR": "Euro",
+      "GBP": "British pound",
+      "RUB": "Russian ruble"
+    },
+    "categories_desc": "Transactions, limits and analytics are grouped by them. Total: {{count}}.",
+    "new_category": "New category name",
+    "add_category_error": "Couldn't add the category. Please try again.",
+    "edit_category": "Edit category",
+    "delete_category": "Delete category {{name}}",
+    "no_categories": "No categories yet.",
+    "tags_desc": "Free-form labels for transactions: #vacation, #gifts, #work. A transaction can have several tags.",
+    "new_tag": "New tag name",
+    "add_tag_error": "Couldn't add the tag. Please try again.",
+    "edit_tag": "Edit tag",
+    "delete_tag": "Delete tag {{name}}",
+    "no_tags": "No tags yet.",
+    "color": "Colour",
+    "name": "Name",
+    "data_desc": "Local data stored in this browser.",
+    "reset_title": "Reset local data",
+    "reset_hint": "Clears data cached on this device and reloads the app. Your account data on the server stays.",
+    "reset_button": "Reset data",
+    "reset_confirm": "Reset all local data on this device? This cannot be undone."
   }
 }
