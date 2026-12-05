@@ -10,7 +10,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Card, CURRENCY_SYMBOL, Dot, DoneScreen, evalAmount, Fld, fldInput, GhostBtn, Hint, Lbl, LinkBtn, ModalActions, parseRuDate, Pick, PrimaryBtn, Suffix, SwitchRow, Warn, TONE } from "@/components/ui/modal-kit";
 import { TickerField } from "@/components/trading/ticker-field";
-import { hintFor, type TickerInfo } from "@/lib/ticker";
+import { hintFor, mergeClass, type TickerInfo } from "@/lib/ticker";
 import type { Position } from "@/types";
 
 export function PositionDialog({
@@ -95,7 +95,7 @@ export function PositionDialog({
           currentPrice: ticker.price,
           currency: ticker.currency,
           accountId: account.id,
-          assetClass: existing?.assetClass ?? ticker.assetClass,
+          assetClass: mergeClass(existing?.assetClass, ticker.assetClass),
           purchaseDate: existing?.purchaseDate ?? purchaseDate,
         });
         if (charge && canCharge) {
