@@ -347,12 +347,57 @@
     "delete_confirm": "Are you sure you want to delete this limit?",
     "no_limits": "No limits set. Add one to get started.",
     "add_hint": "Set limits to track your spending and save more.",
-    "subtitle": "Track your spending limits and goals",
+    "subtitle": "every limit in one place: what's fine and where to slow down",
     "remaining": "remaining",
     "periods": {
       "daily": "Daily",
       "weekly": "Weekly",
       "monthly": "Monthly"
+    },
+    "dialog_desc": "Cap spending in a category for a day, week or month.",
+    "my_limits": "My limits",
+    "hottest_first": "hottest first",
+    "add_for_category": "Add a limit for a category",
+    "without_limit": "Categories without a limit",
+    "without_limit_hint": "Spending here isn't capped.",
+    "share_of_spend": "{{pct}}% of spending",
+    "set_limit": "Set limit",
+    "set_limit_for": "Set a limit for {{name}}",
+    "of_limit": "of {{limit}}",
+    "left_note": "{{amount}} left · {{days}} days to go",
+    "over_note": "Over by {{amount}}",
+    "left": "Left",
+    "overspent": "Over by",
+    "per_day": "Per day to stay in",
+    "pace": "Spent {{pct}}% · {{elapsed}}% of the period passed",
+    "projected": "At this pace: {{amount}}",
+    "today_marker": "Today",
+    "period_expenses": "Expenses this period",
+    "no_expenses": "No expenses in this category yet.",
+    "status": {
+      "ok": "On track",
+      "near": "Close to cap",
+      "over": "Over"
+    },
+    "headline": {
+      "ok": "Spending is within the limit",
+      "near": "Over 80% used — time to slow down",
+      "over": "The limit is exceeded"
+    },
+    "summary": {
+      "spent_limited": "Spent in categories with a limit",
+      "month_end": "Until month end",
+      "days": "{{count}} days",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "covered": "Covered by limits",
+      "of_spend": "of spending",
+      "without": "Categories without a limit",
+      "month_passed": "Month elapsed",
+      "day_of": "day {{day}} of {{total}}",
+      "count_ok": "{{count}} on track",
+      "count_near": "{{count}} close to cap",
+      "count_over": "{{count}} over"
     }
   },
   "accounts": {

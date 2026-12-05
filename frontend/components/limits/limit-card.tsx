@@ -1,71 +1,76 @@
 "use client";
 
 import { useTranslation } from "react-i18next";
-import { LimitRule } from "@/types";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
-import { Pencil, Trash2 } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
-import { useStore } from "@/lib/store";
+import { Gauge } from "lucide-react";
+import { cn, formatCurrency } from "@/lib/utils";
+import { LimitUsage, STATUS_STYLE } from "@/lib/limits";
 
 interface LimitCardProps {
-    limit: LimitRule;
-    onEdit: (limit: LimitRule) => void;
-    onDelete: (id: string) => void;
+  usage: LimitUsage;
+  active: boolean;
+  onSelect: () => void;
 }
 
-export function LimitCard({ limit, onEdit, onDelete }: LimitCardProps) {
-    const { t } = useTranslation();
-    const { defaultCurrency } = useStore();
+/** Selectable limit row in the left column of the Limits page. */
+export function LimitCard({ usage, active, onSelect }: LimitCardProps) {
+  const { t } = useTranslation();
+  const { limit, spent, ratio, status } = usage;
+  const st = STATUS_STYLE[status];
+  // When over the cap, the bar shows the cap at its true position and the overflow striped.
+  const scale = Math.max(1, ratio);
+  const within = (Math.min(spent, limit.amount) / limit.amount / scale) * 100 || 0;
+  const over = ratio > 1 ? ((ratio - 1) / scale) * 100 : 0;
+  const capLeft = (1 / scale) * 100;
 
-    const percentage = Math.min(100, (limit.spent / limit.amount) * 100);
-    const remaining = Math.max(0, limit.amount - limit.spent);
-
-    // Determine color based on percentage
-    let indicatorColor = "bg-primary";
-    if (percentage >= 100) indicatorColor = "bg-red-500";
-    else if (percentage >= 75) indicatorColor = "bg-amber-500";
-    else indicatorColor = "bg-emerald-500";
-
-    return (
-        <Card className="overflow-hidden">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                    {t(limit.category)}
-                    <span className="ml-2 text-xs text-muted-foreground font-normal">
-                        ({t(`limits.periods.${limit.period}`)})
-                    </span>
-                </CardTitle>
-                <div className="flex gap-1">
-                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onEdit(limit)}>
-                        <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => onDelete(limit.id)}>
-                        <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
-                </div>
-            </CardHeader>
-            <CardContent>
-                <div className="text-2xl font-bold">
-                    {formatCurrency(limit.spent, limit.currency)}
-                    <span className="text-sm text-muted-foreground font-normal ml-2">
-                        / {formatCurrency(limit.amount, limit.currency)}
-                    </span>
-                </div>
-
-                <div className="mt-4 space-y-2">
-                    <div className="flex justify-between text-xs">
-                        <span className={percentage >= 100 ? "text-red-500 font-medium" : "text-muted-foreground"}>
-                            {Math.round(percentage)}% {t('limits.spent')}
-                        </span>
-                        <span className="text-muted-foreground">
-                            {formatCurrency(remaining, limit.currency)} {t('limits.remaining')}
-                        </span>
-                    </div>
-                    <Progress value={percentage} className="h-2" indicatorClassName={indicatorColor} />
-                </div>
-            </CardContent>
-        </Card>
-    );
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      aria-pressed={active}
+      className={cn(
+        "block w-full rounded-2xl border p-4 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        active ? "border-primary/60 bg-secondary" : cn(st.border, "bg-background/60 hover:border-muted-foreground/40")
+      )}
+    >
+      <span className="flex items-center gap-3">
+        <span className={cn("flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[11px]", st.bg, st.text)}>
+          <Gauge className="h-[18px] w-[18px]" strokeWidth={1.8} aria-hidden="true" />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-px">
+          <span className="truncate text-[15px] font-semibold">{t(limit.category)}</span>
+          <span className="text-[12.5px] text-muted-foreground">{t(`limits.periods.${limit.period}`)}</span>
+        </span>
+        <span className={cn("whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold", st.bg, st.text)}>
+          {t(`limits.status.${status}`)}
+        </span>
+      </span>
+      <span className="mt-3.5 flex items-baseline justify-between gap-2">
+        <span className="text-lg font-bold tabular-nums">{formatCurrency(spent, limit.currency)}</span>
+        <span className="text-[12.5px] text-muted-foreground tabular-nums">
+          {t("limits.of_limit", { limit: formatCurrency(limit.amount, limit.currency) })} · {Math.round(ratio * 100)}%
+        </span>
+      </span>
+      <span className="relative mt-2.5 block">
+        <span className="flex h-2 overflow-hidden rounded bg-input">
+          <span className={st.bar} style={{ width: `${within}%` }} />
+          {over > 0 && (
+            <span
+              style={{
+                width: `${over}%`,
+                background: "repeating-linear-gradient(135deg,#F87171 0,#F87171 4px,#B94A4A 4px,#B94A4A 8px)",
+              }}
+            />
+          )}
+        </span>
+        {over > 0 && (
+          <span className="absolute -top-[3px] h-3.5 w-0.5 -translate-x-1/2 bg-foreground" style={{ left: `${capLeft}%` }} />
+        )}
+      </span>
+      <span className={cn("mt-2.5 block text-[12.5px]", usage.remaining < 0 ? st.text : "text-muted-foreground")}>
+        {usage.remaining >= 0
+          ? t("limits.left_note", { amount: formatCurrency(usage.remaining, limit.currency), days: usage.daysLeft })
+          : t("limits.over_note", { amount: formatCurrency(-usage.remaining, limit.currency) })}
+      </span>
+    </button>
+  );
 }
