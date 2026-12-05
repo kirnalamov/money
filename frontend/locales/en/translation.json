@@ -416,7 +416,45 @@
       "savings": "Savings Account",
       "cash": "Cash",
       "brokerage": "Brokerage Account"
-    }
+    },
+    "subtitle": "Where your money sits, in which currency, and each account's share",
+    "dialog_desc": "An account is where money lives: a card, a savings account, a brokerage or cash.",
+    "name_placeholder": "e.g. Main card",
+    "balance_hint": "can be negative",
+    "optional": "optional",
+    "provider_placeholder": "e.g. Chase, Sberbank",
+    "create": "Create account",
+    "hide_amounts": "Hide amounts",
+    "show_amounts": "Show amounts",
+    "total": "Total across accounts",
+    "count_one": "{{count}} account",
+    "count_other": "{{count}} accounts",
+    "in_base": "converted to {{currency}}",
+    "base_currency": "base currency",
+    "composition": "Share of each account type in the total",
+    "all": "All",
+    "type_groups": {
+      "bank": "Bank",
+      "savings": "Savings",
+      "brokerage": "Brokerage",
+      "cash": "Cash"
+    },
+    "type_hint": {
+      "bank": "Cards and current accounts",
+      "savings": "Deposits and savings",
+      "brokerage": "Cash held at the broker",
+      "cash": "Physical cash"
+    },
+    "negative_title": "{{name}} is negative: {{amount}}",
+    "negative_hint": "The balance dropped below zero. Top up the account or check recent transactions — an expense may be recorded on the wrong account.",
+    "negative_badge": "Negative balance",
+    "fix_balance": "Edit balance",
+    "operations": "Transactions",
+    "share_of_total": "Share of all funds",
+    "updated": "Updated {{date}}",
+    "edit_named": "Edit account {{name}}",
+    "delete_named": "Delete account {{name}}",
+    "delete_confirm": "Delete account “{{name}}”?"
   },
   "settings": {
     "title": "Settings",

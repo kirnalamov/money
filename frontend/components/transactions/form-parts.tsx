@@ -7,7 +7,7 @@ import { Account, Currency, TransactionType } from "@/types";
 
 export const CURRENCY_SYMBOL: Record<Currency, string> = { USD: "$", EUR: "€", GBP: "£", RUB: "₽" };
 
-const ACCOUNT_DOT: Record<Account["type"], string> = {
+export const ACCOUNT_DOT: Record<Account["type"], string> = {
   bank: "#38BDF8",
   cash: "#FBBF24",
   savings: "#C4B5FD",
