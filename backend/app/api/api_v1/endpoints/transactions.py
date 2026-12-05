@@ -25,8 +25,8 @@ async def read_transactions(
     
     result = await db.execute(
         select(TransactionModel)
-        .join(AccountModel, TransactionModel.account_id == AccountModel.id)
-        .where(AccountModel.user_id == current_user.id)
+        .join(Account, TransactionModel.account_id == Account.id)
+        .where(Account.user_id == current_user.id)
         .options(selectinload(TransactionModel.category), selectinload(TransactionModel.tags))
         .offset(skip)
         .limit(limit)

@@ -1,173 +1,118 @@
 "use client";
 
 import * as React from "react";
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
 import { useTranslation } from "react-i18next";
-import { cn, formatCurrency } from "@/lib/utils";
+import { cn, convertCurrency, formatCurrency } from "@/lib/utils";
 import { useStore } from "@/lib/store";
-import { Position } from "@/types";
+import { ASSET_CLASSES, ASSET_CLASS_COLORS, resolveAssetClass } from "@/lib/asset-classes";
+import type { AssetClass } from "@/types";
 
 interface AssetAllocationChartProps {
     className?: string;
 }
 
+const RADIUS = 52;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+
 export function AssetAllocationChart({ className }: AssetAllocationChartProps) {
     const { t } = useTranslation();
     const { positions, defaultCurrency, accounts } = useStore();
-    const [activeIndex, setActiveIndex] = React.useState<number | undefined>(undefined);
-    const containerRef = React.useRef<HTMLDivElement>(null);
 
-    // Calculate allocation by asset class
-    const data = React.useMemo(() => {
-        const allocation: Record<string, number> = {};
-        let totalValue = 0;
+    const segments = React.useMemo(() => {
+        const totals: Partial<Record<AssetClass, number>> = {};
 
-        // Add positions
-        positions.forEach(pos => {
-            const value = pos.quantity * pos.currentPrice;
-            // Convert to default currency (simplified for demo, ideally use convertCurrency utils with rates)
-            // For now assuming same currency or ignoring rate diff for speed if rates unavailable
-            // But we should try to match the KpiCards logic if possible. 
-            // Let's use the simple value for now as the utils import might be complex in this context without robust rates
-            // Actually, let's just use raw value logic matching KPI grid if possible.
-            // We will assume 1:1 for simplicity in this chart unless we import convertCurrency
-            allocation[pos.assetClass || 'stock'] = (allocation[pos.assetClass || 'stock'] || 0) + value;
-            totalValue += value;
+        positions.forEach((pos) => {
+            const cls = resolveAssetClass(pos);
+            const value = convertCurrency(pos.quantity * pos.currentPrice, pos.currency, defaultCurrency);
+            totals[cls] = (totals[cls] || 0) + value;
         });
 
-        // Add Cash from accounts
-        const cashAccounts = accounts.filter(a => a.type === 'cash' || a.type === 'bank' || a.type === 'savings');
-        cashAccounts.forEach(acc => {
-            allocation['cash'] = (allocation['cash'] || 0) + acc.balance;
-            totalValue += acc.balance;
-        });
+        accounts
+            .filter((a) => a.type === "cash" || a.type === "bank" || a.type === "savings")
+            .forEach((acc) => {
+                const value = convertCurrency(acc.balance, acc.currency, defaultCurrency);
+                if (value > 0) totals.cash = (totals.cash || 0) + value;
+            });
 
-        // Transform to array
-        const COLORS = {
-            stock: "#00C853", // Green
-            crypto: "#FFB300", // Amber
-            etf: "#2979FF",    // Blue
-            bond: "#AB47BC",   // Purple
-            cash: "#00E5FF",   // Cyan
+        const total = Object.values(totals).reduce((s, v) => s + (v || 0), 0);
+        let offset = 0;
+        return {
+            total,
+            items: ASSET_CLASSES
+                .filter((cls) => (totals[cls] || 0) > 0)
+                .map((cls) => ({ cls, value: totals[cls] as number }))
+                .sort((a, b) => b.value - a.value)
+                .map(({ cls, value }) => {
+                    const share = total > 0 ? value / total : 0;
+                    const seg = {
+                        cls,
+                        value,
+                        share,
+                        color: ASSET_CLASS_COLORS[cls],
+                        dash: `${Math.max(share * CIRCUMFERENCE - 3, 0.5).toFixed(2)} ${CIRCUMFERENCE.toFixed(2)}`,
+                        offset: (-offset * CIRCUMFERENCE).toFixed(2),
+                    };
+                    offset += share;
+                    return seg;
+                }),
         };
+    }, [positions, accounts, defaultCurrency]);
 
-        return Object.entries(allocation).map(([key, value]) => ({
-            nameKey: `portfolio.asset_classes.${key}`,
-            value,
-            color: COLORS[key as keyof typeof COLORS] || "#9E9E9E",
-            assetClass: key
-        })).sort((a, b) => b.value - a.value);
+    if (segments.total === 0) return null;
 
-    }, [positions, accounts]);
-
-    const total = data.reduce((acc, curr) => acc + curr.value, 0);
-
-    if (total === 0) return null;
+    const pct = (share: number) => `${Math.round(share * 100)}%`;
+    const label = t("portfolio.allocation_label", {
+        parts: segments.items.map((s) => `${t(`portfolio.asset_classes.${s.cls}`)} ${pct(s.share)}`).join(", "),
+    });
 
     return (
-        <div className={cn("rounded-xl border bg-card text-card-foreground shadow h-[400px] flex flex-col transition-all duration-200 hover:shadow-md", className)}>
-            <div className="p-6 pb-0 mb-4">
-                <h3 className="font-semibold leading-none tracking-tight text-lg">{t("portfolio.allocation_title")}</h3>
-            </div>
-            <div className="flex-1 w-full min-h-0 flex flex-col md:flex-row items-center justify-center px-4 pb-6 gap-8">
-                <div ref={containerRef} className="relative w-full h-full max-w-[280px] max-h-[280px] flex-shrink-0">
-                    {/* Center Text */}
-                    <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none z-10 p-4">
-                        <span className="text-3xl font-bold tracking-tight">{formatCurrency(total, defaultCurrency)}</span>
-                        <span className="text-sm text-muted-foreground mt-1 font-medium transform uppercase tracking-wider text-[10px]">{t("dashboard.charts.total")}</span>
+        <section
+            aria-label={t("portfolio.allocation_title")}
+            className={cn("rounded-[20px] border bg-card text-card-foreground p-6 sm:p-7", className)}
+        >
+            <h2 className="mb-5 text-base font-semibold">{t("portfolio.allocation_title")}</h2>
+            <div className="flex flex-wrap items-center gap-x-9 gap-y-6">
+                <div className="relative h-[168px] w-[168px] flex-none">
+                    <svg width="168" height="168" viewBox="0 0 140 140" role="img" aria-label={label}>
+                        <circle cx="70" cy="70" r={RADIUS} fill="none" className="stroke-muted" strokeWidth="16" />
+                        {segments.items.map((s) => (
+                            <circle
+                                key={s.cls}
+                                cx="70"
+                                cy="70"
+                                r={RADIUS}
+                                fill="none"
+                                stroke={s.color}
+                                strokeWidth="16"
+                                strokeDasharray={s.dash}
+                                strokeDashoffset={s.offset}
+                                transform="rotate(-90 70 70)"
+                            >
+                                <title>{`${t(`portfolio.asset_classes.${s.cls}`)}: ${formatCurrency(s.value, defaultCurrency)}`}</title>
+                            </circle>
+                        ))}
+                    </svg>
+                    <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="text-xs text-muted-foreground">{t("portfolio.with_cash")}</span>
+                        <span className="text-[15px] font-bold tabular-nums">{formatCurrency(segments.total, defaultCurrency)}</span>
                     </div>
-                    <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                            <Pie
-                                data={data}
-                                cx="50%"
-                                cy="50%"
-                                innerRadius={65}
-                                outerRadius={95}
-                                paddingAngle={3}
-                                dataKey="value"
-                                stroke="hsl(var(--card))"
-                                strokeWidth={2}
-                                cornerRadius={6}
-                                onMouseEnter={(_, index) => setActiveIndex(index)}
-                                onMouseLeave={() => setActiveIndex(undefined)}
-                            >
-                                {data.map((entry, index) => (
-                                    <Cell
-                                        key={`cell-${index}`}
-                                        fill={entry.color}
-                                        className="transition-all duration-300 outline-none cursor-pointer"
-                                        style={{
-                                            filter: activeIndex === index ? 'brightness(1.1) drop-shadow(0 0 8px rgba(0,0,0,0.2))' : 'none',
-                                            transform: activeIndex === index ? 'scale(1.05)' : 'scale(1)',
-                                            transformOrigin: 'center',
-                                            opacity: activeIndex !== undefined && activeIndex !== index ? 0.3 : 1
-                                        }}
-                                    />
-                                ))}
-                            </Pie>
-                            <Tooltip
-                                content={({ active, payload }) => {
-                                    if (active && payload && payload.length) {
-                                        return (
-                                            <div className="rounded-xl border bg-popover p-3 shadow-lg ring-1 ring-black/5">
-                                                <div className="flex items-center gap-2 mb-1.5">
-                                                    <div
-                                                        className="h-2.5 w-2.5 rounded-full ring-2 ring-background"
-                                                        style={{ backgroundColor: payload[0].payload.color }}
-                                                    />
-                                                    <span className="text-sm font-semibold">{t(payload[0].payload.nameKey)}</span>
-                                                </div>
-                                                <div className="flex items-baseline gap-2">
-                                                    <span className="text-xl font-bold tabular-nums">
-                                                        {formatCurrency(Number(payload[0].value), defaultCurrency)}
-                                                    </span>
-                                                    <span className="text-xs text-muted-foreground font-medium">
-                                                        ({Math.round((Number(payload[0].value) / total) * 100)}%)
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        )
-                                    }
-                                    return null
-                                }}
-                            />
-                        </PieChart>
-                    </ResponsiveContainer>
                 </div>
-
-                {/* Custom Legend */}
-                <div className="flex flex-col gap-2 w-full md:w-auto md:min-w-[180px] overflow-y-auto max-h-[160px] md:max-h-full pr-2 custom-scrollbar">
-                    {data.map((item, index) => {
-                        const percentage = Math.round((item.value / total) * 100);
-                        const isHovered = activeIndex === index;
-                        const isDimmed = activeIndex !== undefined && activeIndex !== index;
-
-                        return (
-                            <div
-                                key={item.nameKey}
-                                className={cn(
-                                    "flex items-center justify-between p-2.5 rounded-lg transition-all cursor-pointer border border-transparent select-none",
-                                    isHovered ? "bg-accent/80 border-border/50 shadow-sm transform scale-[1.02]" : "hover:bg-accent/40",
-                                    isDimmed && "opacity-40 grayscale-[0.5]"
-                                )}
-                                onMouseEnter={() => setActiveIndex(index)}
-                                onMouseLeave={() => setActiveIndex(undefined)}
-                            >
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <div className="h-3 w-3 rounded-full flex-shrink-0 ring-2 ring-transparent transition-all"
-                                        style={{ backgroundColor: item.color, transform: isHovered ? 'scale(1.2)' : 'scale(1)' }}
-                                    />
-                                    <span className="text-sm font-medium truncate">{t(item.nameKey)}</span>
-                                </div>
-                                <div className="text-xs font-semibold tabular-nums ml-3 opacity-80">
-                                    {percentage}%
-                                </div>
+                <ul className="flex min-w-0 flex-1 basis-[220px] flex-col gap-4">
+                    {segments.items.map((s) => (
+                        <li key={s.cls}>
+                            <div className="flex items-center gap-2.5">
+                                <span className="h-2.5 w-2.5 rounded-[3px]" style={{ backgroundColor: s.color }} aria-hidden="true" />
+                                <span className="flex-1 font-medium">{t(`portfolio.asset_classes.${s.cls}`)}</span>
+                                <span className="text-sm text-muted-foreground tabular-nums">{formatCurrency(s.value, defaultCurrency)}</span>
+                                <span className="w-10 text-right font-semibold tabular-nums">{pct(s.share)}</span>
                             </div>
-                        )
-                    })}
-                </div>
+                            <div className="mt-2 h-1 rounded-full bg-muted">
+                                <div className="h-1 rounded-full" style={{ width: pct(s.share), backgroundColor: s.color }} />
+                            </div>
+                        </li>
+                    ))}
+                </ul>
             </div>
-        </div>
+        </section>
     );
 }

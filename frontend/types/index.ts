@@ -47,6 +47,12 @@ export interface Transaction {
   toAccountId?: number; // For transfers
 }
 
+/**
+ * `fund` covers ETFs, exchange-traded mutual funds (БПИФ) and other funds.
+ * `etf` is a legacy value from older saved data and is read as `fund`.
+ */
+export type AssetClass = 'stock' | 'fund' | 'bond' | 'crypto' | 'cash';
+
 export interface Position {
   symbol: string;
   name: string;
@@ -55,7 +61,7 @@ export interface Position {
   currentPrice: number;
   currency: Currency;
   accountId: number;
-  assetClass?: 'stock' | 'crypto' | 'etf' | 'bond' | 'cash';
+  assetClass?: AssetClass | 'etf';
 }
 
 export interface LimitRule {

@@ -28,26 +28,27 @@
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 240 8% 8%;
-    --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 142 70% 45%;
-    /* Plutus Green adjusted for dark */
-    --primary-foreground: 144.9 80.4% 10%;
-    --secondary: 240 3.7% 15.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 70%;
-    --accent: 240 3.7% 15.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 18%;
-    --input: 240 3.7% 15.9%;
-    --ring: 142 70% 45%;
+    /* Plutus dark palette: graphite surfaces with a lime accent */
+    --background: 120 3.4% 5.7%;
+    --foreground: 84 17.2% 94.3%;
+    --card: 100 7% 8.4%;
+    --card-foreground: 84 17.2% 94.3%;
+    --popover: 100 7% 8.4%;
+    --popover-foreground: 84 17.2% 94.3%;
+    --primary: 76 86.3% 62.7%;
+    --primary-foreground: 92 39.4% 6.5%;
+    --secondary: 105 7.1% 11%;
+    --secondary-foreground: 84 17.2% 94.3%;
+    --muted: 105 7.1% 11%;
+    --muted-foreground: 93 4.8% 55.5%;
+    --accent: 105 7.1% 11%;
+    --accent-foreground: 84 17.2% 94.3%;
+    --destructive: 0 90.6% 70.8%;
+    --destructive-foreground: 92 39.4% 6.5%;
+    --border: 100 8.3% 14.1%;
+    --input: 94 8.2% 16.7%;
+    --ring: 76 86.3% 62.7%;
+    --radius: 0.75rem;
   }
 }
 
@@ -58,6 +59,7 @@
 
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "tnum";
   }
 }
 

@@ -7,6 +7,7 @@ import { getTransactions, createTransaction, updateTransaction as updateTransact
 import { getGoals, createGoal, updateGoal as updateGoalApi, deleteGoal as deleteGoalApi } from './api/goals';
 import { getCategories, createCategory as createCategoryApi, updateCategory as updateCategoryApi, deleteCategory as deleteCategoryApi } from './api/categories';
 import { getTags, createTag as createTagApi, updateTag as updateTagApi, deleteTag as deleteTagApi } from './api/tags';
+import { repairLegacyAssetClass, resolveAssetClass } from './asset-classes';
 
 const getRandomHexColor = () => '#' + Math.floor(Math.random() * 16777215).toString(16).padStart(6, '0');
 
@@ -153,14 +154,21 @@ export const useStore = create<AppState>()(
       deleteLimit: (id: string) => set((state) => ({ limits: state.limits.filter(l => l.id !== id) })),
 
       // ... Position actions ...
-      addPosition: (position: Position) => set((state) => {
+      addPosition: (newPosition: Position) => set((state) => {
+        const position: Position = { ...newPosition, assetClass: resolveAssetClass(newPosition) };
         const existingIndex = state.positions.findIndex(p => p.symbol === position.symbol && p.accountId === position.accountId);
         if (existingIndex >= 0) {
           return { positions: state.positions.map((p, idx) => idx === existingIndex ? { ...p, ...position } : p) };
         }
         return { positions: [...state.positions, position] };
       }),
-      updatePosition: (symbol: string, accountId: number, updates: Partial<Position>) => set((state) => ({ positions: state.positions.map(p => p.symbol === symbol && p.accountId === accountId ? { ...p, ...updates } : p) })),
+      updatePosition: (symbol: string, accountId: number, updates: Partial<Position>) => set((state) => ({
+        positions: state.positions.map(p => {
+          if (p.symbol !== symbol || p.accountId !== accountId) return p;
+          const next = { ...p, ...updates };
+          return { ...next, assetClass: resolveAssetClass(next) };
+        })
+      })),
       deletePosition: (symbol: string, accountId: number) => set((state) => ({ positions: state.positions.filter(p => !(p.symbol === symbol && p.accountId === accountId)) })),
 
       // ... Transaction actions ...
@@ -391,8 +399,13 @@ export const useStore = create<AppState>()(
     }),
     {
       name: 'plutus-storage',
-      version: 1,
-      migrate: (persistedState: any, _version: number) => {
+      version: 2,
+      migrate: (persistedState: any, version: number) => {
+        // v2: funds got their own asset class. Positions saved earlier were stored as `stock`
+        // by default (or as legacy `etf`), so re-classify them from their ticker and name.
+        if (version < 2 && persistedState && Array.isArray(persistedState.positions)) {
+          persistedState.positions = persistedState.positions.map(repairLegacyAssetClass);
+        }
         return persistedState as AppState;
       },
     }
