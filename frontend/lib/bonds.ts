@@ -8,7 +8,11 @@
  *   налог с дисконта — при погашении, льгота ЛДВ при владении от 3 лет), комиссии брокера
  *   и спреда спроса/предложения;
  * - ожидаемые потери от дефолта = вероятность дефолта рыночного рейтинга × доля потерь (LGD);
- *   отбор идёт по доходности с поправкой на риск, а не по «голой» YTM;
+ *   показываем честное среднее: чистая доходность − ожидаемые потери (expYield);
+ * - отбор выпусков — по оценке с неприятием риска: чистая доходность − RISK_AVERSION × ожидаемые
+ *   потери. Ранжировать по самому expYield нельзя: спред к КБД в каждой ступени рейтинга больше
+ *   ожидаемых потерь, поэтому expYield растёт вместе с риском и отбор уходил бы в самый рискованный
+ *   уровень, который разрешают лимиты;
  * - лимиты диверсификации: доля одного эмитента, корпоративных бумаг и бумаг уровня BB/B;
  * - сценарии: мгновенная переоценка при сдвиге ставок (дюрация + выпуклость) и доходность
  *   к горизонту с реинвестированием купонов по новой ставке.
@@ -192,6 +196,8 @@ const YEAR = 365.25 * DAY;
 const MIN_CORP_VOLUME = 300_000; // ₽ оборота за день — чтобы не попадали неликвидные выпуски
 const MIN_TICKET = 10_000; // меньше этой суммы на выпуск дробить подборку нет смысла
 const LGD = 0.75;
+/** Risk-aversion multiplier on expected default loss when ranking candidates; a weight, not a probability. */
+export const RISK_AVERSION = 2.0;
 const FALLBACK_CURVE: CurvePoint[] = [{ t: 0.25, y: 15 }, { t: 10, y: 15 }];
 
 export function yearsTo(iso: string, now = new Date()): number {
@@ -365,6 +371,15 @@ export function analyzeBond(b: MarketBond, p: { tax: boolean; taxPct: number; co
   return { b, until, years, dirty, unitCost, flows, netYield, expLoss, expYield: netYield - expLoss, macDur, modDur, rateDur, convexity, ldv, projected, dataOk, months };
 }
 
+/**
+ * Оценка для ранжирования кандидатов в buildBasket (только сортировка — в интерфейсе и сценариях
+ * остаётся честное среднее expYield = netYield − expLoss). Ожидаемые потери штрафуются в
+ * RISK_AVERSION раз сильнее, поэтому дополнительный спред не всегда окупает переход в рейтинг ниже.
+ */
+export function rankScore(c: { netYield: number; expLoss: number }, riskAversion = RISK_AVERSION): number {
+  return c.netYield - riskAversion * c.expLoss;
+}
+
 interface Bucket {
   lo: number;
   hi: number;
@@ -464,7 +479,7 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
     };
     while (picked.length < k) {
       // для «Ежемесячного дохода» — бонус за месяцы, в которые ещё нет выплат
-      const score = (c: BondCalc) => c.expYield + (p.strategy === "income" ? 0.6 * [...c.months].filter((m) => !covered.has(m)).length : 0);
+      const score = (c: BondCalc) => rankScore(c) + (p.strategy === "income" ? 0.6 * [...c.months].filter((m) => !covered.has(m)).length : 0);
       const next = cands
         .filter((c) => !picked.includes(c) && !picked.some((x) => x.b.kind === "corp" && issuerKey(x) === issuerKey(c)) && fits(c))
         .sort((a, c) => score(c) - score(a))[0];
@@ -488,7 +503,7 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
     if (longest.length) notes.push({ key: "bullet_fallback", vars: { h: H }, tone: "warn" });
   }
 
-  // покупка целыми лотами, остаток докупаем в лучшие по доходности выпуски (не более +30% к целевой доле)
+  // покупка целыми лотами, остаток докупаем в лучшие по оценке rankScore выпуски (не более +30% к целевой доле)
   const picks: Pick[] = chosen.map(({ c, w }) => {
     const lot = Math.max(1, c.b.lot_size || 1);
     const qty = c.unitCost > 0 ? Math.floor((p.amount * w) / (c.unitCost * lot)) * lot : 0;
@@ -497,7 +512,7 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
   let leftover = p.amount - picks.reduce((s, pk) => s + pk.cost, 0);
   for (let guard = 0; guard < 500; guard++) {
     const add = [...picks]
-      .sort((a, c) => c.expYield - a.expYield)
+      .sort((a, c) => rankScore(c) - rankScore(a))
       .find((pk) => {
         const lot = Math.max(1, pk.bond.lot_size || 1);
         return pk.unitCost * lot <= leftover && pk.cost + pk.unitCost * lot <= p.amount * pk.weight * 1.3;
@@ -611,7 +626,10 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
     if (p.ctype !== "any") notes.push({ key: "protect_ctype" });
   }
   if (p.risk === "safe") notes.push({ key: "risk_safe" });
-  else notes.push({ key: "caps", vars: { issuer: Math.round(rules.issuerMax * 100), corp: Math.round(rules.corpMax * 100) } });
+  else {
+    notes.push({ key: "caps", vars: { issuer: Math.round(rules.issuerMax * 100), corp: Math.round(rules.corpMax * 100) } });
+    notes.push({ key: "ranking", vars: { k: RISK_AVERSION } });
+  }
   const lowShare = (mix.get("BB") ?? 0) + (mix.get("B") ?? 0);
   if (lowShare > 0) notes.push({ key: "risk_high", vars: { share: Math.round(lowShare * 100) }, tone: "warn" });
   if (maxIssuer && maxIssuer.share > rules.issuerMax * 1.35) notes.push({ key: "concentrated", vars: { name: maxIssuer.name, share: Math.round(maxIssuer.share * 100) }, tone: "warn" });
