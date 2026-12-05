@@ -24,10 +24,28 @@ export const POPULAR_TICKERS: { symbol: string; hint: PriceHint; asset_class: Se
   { symbol: "BTC", hint: "crypto", asset_class: "crypto" },
 ];
 
+/**
+ * На МосБирже у акций короткие тикеры (SBER, GAZP), а паи фондов без тикера (ЗПИФ недвижимости и т. п.)
+ * торгуются под ISIN — RU000A…. Облигации тоже под ISIN, но их класс приходит отдельно.
+ */
+const MOEX_ISIN = /^RU000[A-Z0-9]{7}$/;
+
 export function classFor(symbol: string, hint: PriceHint): AssetClass {
   if (hint === "crypto") return "crypto";
   if (ETFS.has(symbol)) return "etf";
+  if (hint === "moex" && MOEX_ISIN.test(symbol)) return "etf";
   return "stock";
+}
+
+/** Класс позиции с поправкой на старые записи: паи фондов под ISIN раньше сохранялись как акции. */
+export function fixedClass<T extends Pick<Position, "assetClass" | "symbol" | "currency">>(p: T): T {
+  return p.assetClass === "stock" && p.currency === "RUB" && MOEX_ISIN.test(p.symbol.toUpperCase()) ? { ...p, assetClass: "etf" } : p;
+}
+
+/** Класс для записи позиции: фонд из поиска важнее старой пометки «акция». */
+export function mergeClass(existing: AssetClass | undefined, picked: AssetClass): AssetClass {
+  if (!existing) return picked;
+  return existing === "stock" && picked === "etf" ? "etf" : existing;
 }
 
 export function hintFor(position: Pick<Position, "assetClass" | "currency" | "symbol">): PriceHint {
@@ -68,7 +86,8 @@ const toInfo = (hit: Pick<SecurityHit, "symbol" | "hint" | "asset_class">, q: { 
     hint: hit.hint,
     price: q.price,
     currency: KNOWN.includes(cur) ? cur : hit.hint === "moex" ? "RUB" : "USD",
-    assetClass: hit.asset_class === "bond" ? "bond" : hit.asset_class === "crypto" ? "crypto" : classFor(hit.symbol, hit.hint),
+    // класс из поиска (МосБиржа: группа бумаги, Yahoo: quoteType); для «акции» ещё сверяемся со списком известных фондов
+    assetClass: hit.asset_class === "stock" ? classFor(hit.symbol, hit.hint) : hit.asset_class,
   };
 };
 
