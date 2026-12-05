@@ -14,10 +14,19 @@ export interface MoexPayout {
   isFuture: boolean;
 }
 
+/** Поиск выплат пая фонда на investfunds.ru: страница найдена, ищется по каталогу или её нет. */
+export interface FundLookup {
+  state: "found" | "searching" | "not_found";
+  page?: string | null;
+  done?: number | null;
+  total?: number | null;
+}
+
 export interface MoexPayoutsResult {
   secid: string;
-  source: "dividends" | "smartlab" | "coupons" | null;
+  source: "dividends" | "smartlab" | "investfunds" | "coupons" | null;
   payouts: MoexPayout[];
+  fund?: FundLookup;
 }
 
 const ISS = "https://iss.moex.com/iss";
@@ -74,7 +83,9 @@ export async function fetchMoexPayouts(
     const r = await fetch(`${API_URL}/moex/dividends/${s}`);
     if (r.ok) {
       const j = (await r.json()) as {
+        source?: string;
         dividends?: { date: string; value: number; currency: string }[];
+        fund?: FundLookup | null;
       };
       const t = today();
       const payouts = (j.dividends || [])
@@ -87,6 +98,9 @@ export async function fetchMoexPayouts(
         }))
         .filter((p) => p.date && p.value > 0)
         .sort((a, b) => a.date.localeCompare(b.date));
+      // паи фондов (ЗПИФ под ISIN): выплаты с investfunds.ru, даже пока их нет —
+      // купонов у пая не бывает, а состояние поиска нужно странице бумаги
+      if (j.fund) return { secid, source: "investfunds", payouts, fund: j.fund };
       if (payouts.length) return { secid, source: "smartlab", payouts };
     }
   } catch {

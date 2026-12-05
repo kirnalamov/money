@@ -7,3 +7,4 @@ from app.models.refresh_token import RefreshToken  # noqa
 from app.models.account import Account  # noqa
 from app.models.tag import Tag  # noqa
 from app.models.user_item import UserItem  # noqa
+from app.models.fund_source import FundSource  # noqa

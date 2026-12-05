@@ -13,12 +13,15 @@ import {
   buildBasket,
   fetchBondUniverse,
   HORIZONS,
+  RISK_RULES,
   STRATEGIES,
   type CouponFilter,
   type FreqFilter,
   type MarketBond,
+  type Rating,
   type RiskChoice,
   type Strategy,
+  type Universe,
 } from "@/lib/bonds";
 import { fmtMoney, fmtNum } from "@/lib/plutus-format";
 import { cn } from "@/lib/utils";
@@ -33,7 +36,8 @@ const pct = (v: number, d = 1) => `${v.toFixed(d).replace(".", ",")}%`;
 const rub = (v: number) => fmtMoney(v, "RUB", 0);
 
 const RISK_DOT: Record<RiskChoice, string> = { safe: MINT, bal: AMBER, agr: RED };
-const BOND_RISK_COLOR = { safe: MINT, moderate: AMBER, high: RED } as const;
+const RATING_COLOR: Record<Rating, string> = { SOV: SKY, AAA: MINT, AA: MINT, A: "#C4B5FD", BBB: AMBER, BB: "#FB923C", B: RED };
+const signed = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d).replace(".", ",")}`;
 
 function Chip({ active, onClick, children, className }: { active: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
@@ -69,13 +73,12 @@ export function BondScreener() {
   const locale = lang === "ru" ? ru : enUS;
   const [taxSettings] = useTaxSettings();
 
-  const [universe, setUniverse] = useState<MarketBond[] | null>(null);
-  const [updatedAt, setUpdatedAt] = useState<string | undefined>();
+  const [universe, setUniverse] = useState<Universe | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     const ctrl = new AbortController();
     fetchBondUniverse(ctrl.signal)
-      .then((d) => { setUniverse(d.bonds); setUpdatedAt(d.updated_at); })
+      .then((d) => setUniverse(d))
       .catch((e) => { if ((e as Error).name !== "AbortError") setFailed(true); });
     return () => ctrl.abort();
   }, []);
@@ -92,10 +95,12 @@ export function BondScreener() {
   const amountNum = parseFloat(amountText.replace(/\s/g, "").replace(",", "."));
   const amount = Number.isFinite(amountNum) ? Math.max(0, Math.min(amountNum, 1e9)) : 0;
   const taxPct = taxSettings.taxPct ?? 13;
+  const commissionPct = taxSettings.commissionPct ?? 0.05;
+  const updatedAt = universe?.updated_at;
 
   const basket = useMemo(
-    () => (universe ? buildBasket(universe, { amount, horizon, risk, ctype, freq, tax, taxPct, strategy }) : null),
-    [universe, amount, horizon, risk, ctype, freq, tax, taxPct, strategy]
+    () => (universe ? buildBasket(universe, { amount, horizon, risk, ctype, freq, tax, taxPct, commissionPct, strategy }) : null),
+    [universe, amount, horizon, risk, ctype, freq, tax, taxPct, commissionPct, strategy]
   );
 
   const years = (n: number) => t("bonds.years", { count: n, defaultValue: lang === "ru" ? "{{count}} г." : "{{count}} yr" });
@@ -111,16 +116,25 @@ export function BondScreener() {
   const durTone = !basket ? "" : basket.avgDuration < 1.5 ? t("bonds.kpi.dur_low", "низкая чувствительность к ставке") : basket.avgDuration < 4 ? t("bonds.kpi.dur_mid", "средняя чувствительность") : t("bonds.kpi.dur_high", "высокая чувствительность к ставке");
   const shortSum = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(1).replace(".", ",")} ${t("bonds.mln", "млн")}` : `${Math.round(v / 1000)} ${t("bonds.ths", "тыс.")}`);
   const typeTxt = (b: MarketBond) => t(`bonds.ctype.${b.coupon_type}`, { fixed: "фикс.", floater: "флоатер", linker: "линкер" }[b.coupon_type]);
-  const riskTxt = (b: MarketBond) => t(`bonds.risk_short.${b.risk}`, { safe: "надёжный", moderate: "умеренный", high: "доходный" }[b.risk]);
+  const ratingOf = (b: MarketBond): Rating => b.rating ?? (b.kind === "ofz" ? "SOV" : "BBB");
+  const ratingTxt = (r: Rating) => (r === "SOV" ? t("bonds.ofz", "ОФЗ") : r);
+  const shiftTxt = (v: number) => (v === 0 ? t("bonds.scen.flat", "без изменений") : t("bonds.scen.pp", "{{v}} п.п.", { v: signed(v, 0) }));
 
   const kpis = basket && has
     ? [
-        { label: t("bonds.kpi.ytm", "Доходность к погашению"), value: `≈ ${pct(basket.avgYtm)}`, note: t("bonds.kpi.ytm_note", "средняя, взвешенная по сумме"), color: MINT },
-        { label: tax ? t("bonds.kpi.coupons_net", "Купоны за год после НДФЛ") : t("bonds.kpi.coupons", "Купоны за год"), value: rub(basket.yearCouponsNet), note: tax ? t("bonds.kpi.before_tax", "до налога {{v}}", { v: rub(basket.yearCoupons) }) : t("bonds.kpi.no_tax", "без учёта налога") },
-        { label: t("bonds.kpi.per_month", "В среднем в месяц"), value: rub(basket.yearCouponsNet / 12), note: t("bonds.kpi.pay_months", "выплаты в {{n}} из 12 мес.", { n: payMonths }) },
-        { label: t("bonds.kpi.duration", "Дюрация"), value: `≈ ${basket.avgDuration.toFixed(1).replace(".", ",")} ${t("bonds.yr_short", "г.")}`, note: durTone, color: basket.avgDuration >= 4 ? AMBER : undefined },
+        { label: t("bonds.kpi.ytm", "Доходность по бирже"), value: `≈ ${pct(basket.avgYtm)}`, note: t("bonds.kpi.ytm_note", "к погашению или оферте, до налога") },
+        { label: t("bonds.kpi.net", "Чистая доходность"), value: `≈ ${pct(basket.netYield)}`, note: tax ? t("bonds.kpi.net_note", "после НДФЛ, комиссии и спреда") : t("bonds.kpi.net_note_notax", "после комиссии и спреда") },
+        { label: t("bonds.kpi.exp", "С поправкой на риск"), value: `≈ ${pct(basket.expYield)}`, note: basket.expLoss > 0.005 ? t("bonds.kpi.exp_note", "минус ожидаемые потери {{v}} п.п.", { v: basket.expLoss.toFixed(2).replace(".", ",") }) : t("bonds.kpi.exp_none", "риск дефолта ОФЗ не учитываем"), color: MINT },
+        { label: t("bonds.kpi.horizon", "Через {{h}}", { h: years(horizon) }), value: `≈ ${rub(basket.horizonValue)}`, note: t("bonds.kpi.horizon_note", "если реинвестировать выплаты"), color: ACCENT },
+        { label: tax ? t("bonds.kpi.coupons_net", "Купоны за год после НДФЛ") : t("bonds.kpi.coupons", "Купоны за год"), value: rub(basket.yearCouponsNet), note: t("bonds.kpi.per_month_note", "≈ {{v}} в месяц, выплаты в {{n}} из 12", { v: rub(basket.yearCouponsNet / 12), n: payMonths }) },
+        { label: t("bonds.kpi.duration", "Дюрация"), value: `≈ ${basket.avgDuration.toFixed(1).replace(".", ",")} ${t("bonds.yr_short", "г.")}`, note: durTone, color: basket.rateDuration >= 4 ? AMBER : undefined },
+        {
+          label: t("bonds.kpi.issuers", "Эмитентов"),
+          value: String(basket.issuers),
+          note: basket.maxIssuer ? t("bonds.kpi.issuers_note", "макс. {{share}} — {{name}}", { share: pct(basket.maxIssuer.share * 100, 0), name: basket.maxIssuer.name }) : t("bonds.kpi.issuers_ofz", "только государство"),
+        },
         { label: t("bonds.kpi.aci", "НКД при покупке"), value: rub(basket.accruedPaid), note: t("bonds.kpi.aci_note", "вернётся с ближайшими купонами"), color: SKY },
-        { label: t("bonds.kpi.left", "Останется на счёте"), value: rub(basket.leftover), note: t("bonds.kpi.left_note", "после округления до целых бумаг") },
+        { label: t("bonds.kpi.left", "Останется на счёте"), value: rub(basket.leftover), note: t("bonds.kpi.fees_note", "издержки покупки ≈ {{v}}", { v: rub(basket.feesPaid) }) },
       ]
     : [];
 
@@ -214,7 +228,13 @@ export function BondScreener() {
                   <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: RISK_DOT[r] }} />
                   <span className="flex flex-col gap-px">
                     <span className="text-[13.5px] font-semibold">{t(`bonds.risk_opt.${r}.label`, { safe: "Надёжный", bal: "Умеренный", agr: "Доходный" }[r])}</span>
-                    <span className="text-xs text-[#8D9388]">{t(`bonds.risk_opt.${r}.note`, { safe: "Только ОФЗ", bal: "ОФЗ и крупные эмитенты 1-го уровня листинга", agr: "Включая ВДО, без бумаг в дефолте" }[r])}</span>
+                    <span className="text-xs text-[#8D9388]">
+                      {t(`bonds.risk_opt.${r}.note`, {
+                        safe: "Только ОФЗ",
+                        bal: "ОФЗ и эмитенты уровня A и выше; корпоративных до {{corp}}%, на эмитента до {{issuer}}%",
+                        agr: "До уровня B, без бумаг в дефолте; BB и B до {{low}}%, на эмитента до {{issuer}}%",
+                      }[r], { corp: Math.round(RISK_RULES[r].corpMax * 100), issuer: Math.round(RISK_RULES[r].issuerMax * 100), low: Math.round(RISK_RULES[r].lowMax * 100) })}
+                    </span>
                   </span>
                 </button>
               ))}
@@ -249,7 +269,7 @@ export function BondScreener() {
             </span>
             <span className="flex flex-col gap-px">
               <span className="text-[13.5px] font-semibold">{t("bonds.tax", "Учитывать НДФЛ {{p}}%", { p: taxPct })}</span>
-              <span className="text-xs text-[#8D9388]">{t("bonds.tax_note", "Доход после налога с купонов")}</span>
+              <span className="text-xs text-[#8D9388]">{t("bonds.tax_note", "С купонов и дисконта, с вычетом НКД и льготой ЛДВ; комиссия брокера {{c}}%", { c: String(commissionPct).replace(".", ",") })}</span>
             </span>
           </button>
         </section>
@@ -311,33 +331,40 @@ export function BondScreener() {
                   <span className="text-xs text-[#8D9388]">{t("bonds.buy_hint", "Купить можно прямо из строки — откроется окно сделки")}</span>
                 </div>
                 <div className="overflow-x-auto">
-                  <div className="min-w-[900px]">
-                    <div className="grid grid-cols-[minmax(200px,2fr)_100px_110px_76px_70px_84px_64px_120px_40px] gap-3 border-t border-[#232721] px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8D9388]">
+                  <div className="min-w-[980px]">
+                    <div className="grid grid-cols-[minmax(220px,2fr)_100px_100px_70px_64px_92px_70px_60px_116px_40px] gap-3 border-t border-[#232721] px-6 py-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8D9388]">
                       <span>{t("bonds.col.bond", "Облигация")}</span>
                       <span>{t("bonds.col.maturity", "Погашение")}</span>
                       <span>{t("bonds.col.coupon", "Купон")}</span>
                       <span className="text-right">{t("bonds.col.price", "Цена")}</span>
                       <span className="text-right">YTM</span>
-                      <span className="text-right">{t("portfolio.nkd", "НКД")}</span>
+                      <span className="text-right" title={t("bonds.col.net_hint", "После налога и издержек; ниже — с поправкой на риск дефолта")}>{t("bonds.col.net", "Чистая")}</span>
+                      <span className="text-right" title={t("bonds.col.spread_hint", "Премия к доходности ОФЗ той же дюрации (КБД)")}>{t("bonds.col.spread", "Спред")}</span>
                       <span className="text-right">{t("bonds.col.qty", "Шт.")}</span>
                       <span className="text-right">{t("bonds.col.sum", "Сумма")}</span>
                       <span />
                     </div>
                     {basket.picks.map((pk) => {
                       const b = pk.bond;
-                      const color = b.kind === "ofz" ? SKY : b.risk === "high" ? "#FB923C" : "#C4B5FD";
+                      const rating = ratingOf(b);
+                      const color = RATING_COLOR[rating];
                       return (
-                        <div key={b.secid} className="grid grid-cols-[minmax(200px,2fr)_100px_110px_76px_70px_84px_64px_120px_40px] items-center gap-3 border-t border-[#1E211C] px-6 py-3.5 hover:bg-[#1A1D19]">
+                        <div key={b.secid} className="grid grid-cols-[minmax(220px,2fr)_100px_100px_70px_64px_92px_70px_60px_116px_40px] items-center gap-3 border-t border-[#1E211C] px-6 py-3.5 hover:bg-[#1A1D19]">
                           <Link href={`/portfolio/${encodeURIComponent(b.secid)}?cls=bond`} className="group flex min-w-0 items-center gap-3">
                             <span className="flex h-[38px] w-[38px] flex-none items-center justify-center rounded-[11px] text-[13px] font-bold" style={{ background: `${color}24`, color }}>
                               {b.kind === "ofz" ? t("bonds.ofz_mono", "О") : b.name.charAt(0)}
                             </span>
                             <span className="flex min-w-0 flex-col gap-0.5">
                               <span className="truncate font-semibold group-hover:text-[#C6F24E]">{b.name}</span>
-                              <span className="flex flex-wrap gap-1.5 text-xs text-[#8D9388]">
-                                <span>{b.kind === "ofz" ? t("bonds.ofz", "ОФЗ") : t("bonds.level", "{{n}}-й уровень", { n: b.list_level })}</span>
-                                <span>·</span>
-                                <span className="font-semibold" style={{ color: BOND_RISK_COLOR[b.risk] }}>{riskTxt(b)}</span>
+                              <span className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs text-[#8D9388]">
+                                <span
+                                  className="rounded-md px-1.5 py-px text-[11px] font-bold"
+                                  style={{ background: `${color}1F`, color }}
+                                  title={rating === "SOV" ? t("bonds.rating_sov", "Государственный долг") : t("bonds.rating_hint", "Рыночная оценка по спреду к ОФЗ, вероятность дефолта ≈ {{pd}}% в год", { pd: String(b.pd ?? 0).replace(".", ",") })}
+                                >
+                                  {ratingTxt(rating)}
+                                </span>
+                                {b.kind === "corp" && b.issuer && <span className="max-w-[150px] truncate" title={b.issuer}>{b.issuer}</span>}
                                 <span>·</span>
                                 <span>{typeTxt(b)}</span>
                               </span>
@@ -346,7 +373,9 @@ export function BondScreener() {
                           <span className="flex flex-col gap-0.5">
                             <span className="font-medium">{format(parseISO(pk.until), "LLL yyyy", { locale })}</span>
                             <span className="text-xs text-[#8D9388]">
-                              {pk.until !== b.maturity ? t("bonds.offer", "оферта") : t("bonds.in_years", "через {{n}}", { n: `${pk.years.toFixed(1).replace(".", ",")} ${t("bonds.yr_short", "г.")}` })}
+                              {pk.until !== b.maturity
+                                ? b.offer_kind === "call" ? t("bonds.offer_call", "колл-оферта") : t("bonds.offer", "оферта")
+                                : t("bonds.in_years", "через {{n}}", { n: `${pk.years.toFixed(1).replace(".", ",")} ${t("bonds.yr_short", "г.")}` })}
                             </span>
                           </span>
                           <span className="flex flex-col gap-0.5">
@@ -354,8 +383,12 @@ export function BondScreener() {
                             <span className="text-xs text-[#8D9388]">{b.freq ? t("bonds.per_year", { count: b.freq }) : "—"}</span>
                           </span>
                           <span className="text-right">{pct(b.price_pct, 2)}</span>
-                          <span className="text-right font-bold" style={{ color: MINT }}>{pct(b.ytm)}</span>
-                          <span className="text-right" style={{ color: SKY }}>{fmtMoney(b.accrued, "RUB")}</span>
+                          <span className="text-right">{pct(b.ytm)}</span>
+                          <span className="flex flex-col items-end gap-0.5">
+                            <span className="font-bold" style={{ color: MINT }}>{pct(pk.netYield)}</span>
+                            {pk.expLoss > 0.005 && <span className="text-xs text-[#8D9388]">{pct(pk.expYield)}</span>}
+                          </span>
+                          <span className="text-right text-[#C9CEC3]">{b.spread != null ? signed(b.spread, 1) : "—"}</span>
                           <span className="text-right font-semibold">{fmtNum(pk.qty, 0)}</span>
                           <span className="flex flex-col items-end gap-0.5">
                             <span className="font-bold">{rub(pk.cost)}</span>
@@ -376,7 +409,7 @@ export function BondScreener() {
                   </div>
                 </div>
                 <p className="border-t border-[#1E211C] px-6 pb-[18px] pt-3 text-[12.5px] text-[#8D9388]">
-                  {t("bonds.sum_note", "Сумма = количество × (цена + НКД). Остаток после округления до целых бумаг: {{v}}.", { v: rub(basket.leftover) })}
+                  {t("bonds.sum_note", "Сумма = количество × (цена + НКД + комиссия и спред). Остаток после округления до целых лотов: {{v}}.", { v: rub(basket.leftover) })}
                 </p>
               </section>
 
@@ -384,7 +417,7 @@ export function BondScreener() {
                 <section aria-label={t("bonds.calendar", "Купоны на 12 месяцев")} className={cn(card, "min-w-0 flex-[3_1_420px] px-5 py-5 sm:px-6")}>
                   <h2 className="text-base font-semibold">{t("bonds.calendar", "Купоны на 12 месяцев")}</h2>
                   <p className="mb-4 mt-1 text-[13px] text-[#8D9388]">
-                    {t("bonds.calendar_note", "{{total}} за год{{tax}}, выплаты в {{n}} из 12 месяцев. Для флоатеров — по текущему купону.", {
+                    {t("bonds.calendar_note", "{{total}} за год{{tax}}, выплаты в {{n}} из 12 месяцев. Купоны флоатеров — оценка.", {
                       total: rub(basket.calendar.reduce((s, v) => s + v, 0)),
                       tax: tax ? t("bonds.after_tax", " после налога") : "",
                       n: payMonths,
@@ -417,10 +450,90 @@ export function BondScreener() {
                   </Link>
                 </section>
               </div>
+
+              <div className="flex flex-wrap items-stretch gap-5">
+                <section aria-label={t("bonds.credit", "Кредитный профиль")} className={cn(card, "flex min-w-0 flex-[2_1_300px] flex-col gap-3.5 px-5 py-5 sm:px-6")}>
+                  <h2 className="text-base font-semibold">{t("bonds.credit", "Кредитный профиль")}</h2>
+                  <div className="flex h-3 overflow-hidden rounded-full bg-[#232721]" role="img" aria-label={basket.ratingMix.map((m) => `${ratingTxt(m.rating)} ${pct(m.share * 100, 0)}`).join(", ")}>
+                    {basket.ratingMix.map((m) => (
+                      <span key={m.rating} style={{ width: `${m.share * 100}%`, background: RATING_COLOR[m.rating] }} />
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-[13px]">
+                    {basket.ratingMix.map((m) => (
+                      <span key={m.rating} className="flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-full" style={{ background: RATING_COLOR[m.rating] }} />
+                        <span className="font-semibold">{ratingTxt(m.rating)}</span>
+                        <span className="text-[#8D9388]">{pct(m.share * 100, 0)}</span>
+                      </span>
+                    ))}
+                  </div>
+                  <dl className="grid grid-cols-2 gap-3 text-[13px]">
+                    <div>
+                      <dt className="text-[#8D9388]">{t("bonds.corp_share", "Корпоративные")}</dt>
+                      <dd className="mt-0.5 font-semibold">{pct(basket.corpShare * 100, 0)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[#8D9388]">{t("bonds.avg_spread", "Средний спред к ОФЗ")}</dt>
+                      <dd className="mt-0.5 font-semibold">{basket.avgSpread != null ? t("bonds.scen.pp", "{{v}} п.п.", { v: signed(basket.avgSpread, 1) }) : "—"}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[#8D9388]">{t("bonds.exp_loss", "Ожидаемые потери")}</dt>
+                      <dd className="mt-0.5 font-semibold">{t("bonds.exp_loss_v", "{{v}} п.п. в год", { v: basket.expLoss.toFixed(2).replace(".", ",") })}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-[#8D9388]">{t("bonds.rate_dur", "Чувствительность к ставке")}</dt>
+                      <dd className="mt-0.5 font-semibold">{t("bonds.rate_dur_v", "{{v}}% на 1 п.п.", { v: signed(-basket.rateDuration, 1) })}</dd>
+                    </div>
+                  </dl>
+                  {basket.stress && (
+                    <p className="rounded-xl bg-[#121411] px-3.5 py-3 text-[13px] text-[#C9CEC3]">
+                      {t("bonds.stress", "Стресс-тест: если крупнейший эмитент ({{name}}) не заплатит, потери ≈ {{loss}} — {{share}} подборки (возврат ~{{rec}}% номинала).", {
+                        name: basket.stress.issuer,
+                        loss: rub(basket.stress.loss),
+                        share: pct(basket.stress.share * 100, 1),
+                        rec: Math.round((1 - (universe?.lgd ?? 0.75)) * 100),
+                      })}
+                    </p>
+                  )}
+                </section>
+
+                <section aria-label={t("bonds.scen.title", "Если ставки изменятся")} className={cn(card, "min-w-0 flex-[3_1_420px] overflow-hidden")}>
+                  <div className="px-5 pb-3 pt-5 sm:px-6">
+                    <h2 className="text-base font-semibold">{t("bonds.scen.title", "Если ставки изменятся")}</h2>
+                    <p className="mt-1 text-[13px] text-[#8D9388]">{t("bonds.scen.note", "Сдвиг кривой ОФЗ сегодня: как сразу изменится цена подборки и какой будет доходность к концу горизонта, если выплаты реинвестировать по новой ставке.")}</p>
+                  </div>
+                  <table className="w-full text-[13.5px]">
+                    <thead>
+                      <tr className="border-t border-[#232721] text-left text-[11px] font-semibold uppercase tracking-[0.06em] text-[#8D9388]">
+                        <th className="px-5 py-2 font-semibold sm:px-6">{t("bonds.scen.shift", "Ставки")}</th>
+                        <th className="px-3 py-2 text-right font-semibold">{t("bonds.scen.price", "Цена сразу")}</th>
+                        <th className="px-5 py-2 text-right font-semibold sm:px-6">{t("bonds.scen.horizon", "Доходность за {{h}}", { h: years(horizon) })}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {basket.scenarios.map((sc) => (
+                        <tr key={sc.shift} className={cn("border-t border-[#1E211C]", sc.shift === 0 && "bg-[#1A1D19]")}>
+                          <td className="px-5 py-2 font-medium sm:px-6">{shiftTxt(sc.shift)}</td>
+                          <td className="px-3 py-2 text-right tabular-nums" style={{ color: sc.priceNow > 0.05 ? MINT : sc.priceNow < -0.05 ? RED : undefined }}>
+                            {signed(sc.priceNow, 1)}%
+                          </td>
+                          <td className="px-5 py-2 text-right font-semibold tabular-nums sm:px-6">{pct(sc.horizonYield)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                  <p className="border-t border-[#1E211C] px-5 pb-[18px] pt-3 text-[12.5px] text-[#8D9388] sm:px-6">
+                    {basket.avgDuration < horizon - 0.25
+                      ? t("bonds.scen.short", "Дюрация меньше горизонта: при росте ставок итог даже выше — выплаты реинвестируются дороже. Риск — снижение ставок.")
+                      : t("bonds.scen.matched", "Дюрация близка к горизонту: падение цены и выгода от реинвестиции почти компенсируют друг друга (иммунизация).")}
+                  </p>
+                </section>
+              </div>
             </>
           )}
           <p className="max-w-[760px] text-xs text-[#8D9388]">
-            {t("bonds.disclaimer", "Цены и доходности — МосБиржа{{time}}. Кредитных рейтингов в открытых данных нет: риск оценён по типу эмитента, уровню листинга и спреду к ОФЗ. Подборка — пример расчёта, а не индивидуальная инвестиционная рекомендация. Перед покупкой проверьте эмитента, оферты и амортизацию.", {
+            {t("bonds.disclaimer", "Цены, доходности и кривая ОФЗ (КБД) — МосБиржа{{time}}. Рейтинг — рыночная оценка по спреду к КБД, а не рейтинг агентства; вероятности дефолта — ориентиры по истории российского рынка. Подборка — пример расчёта, а не индивидуальная инвестиционная рекомендация. Перед покупкой проверьте эмитента, оферты и отчётность.", {
               time: updatedAt ? `, ${format(parseISO(updatedAt), "d MMM HH:mm", { locale })}` : "",
             })}
           </p>
