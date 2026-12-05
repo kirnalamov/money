@@ -437,8 +437,14 @@
       "month_pick": "Month",
       "hint": "Pick the first and last date",
       "reset": "Reset",
-      "apply": "Done"
-    }
+      "apply": "Done",
+      "custom_short": "Dates",
+      "pick": "Pick dates"
+    },
+    "nothing_found": "Nothing found. Change the search or filter.",
+    "count_one": "transaction",
+    "count_few": "transactions",
+    "count_many": "transactions"
   },
   "portfolio": {
     "title": "Portfolio Analytics",
