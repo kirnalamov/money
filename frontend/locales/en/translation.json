@@ -2193,5 +2193,28 @@
       "short": "Duration is shorter than the horizon: if rates rise, the result is even better as payouts are reinvested higher. The risk is falling rates.",
       "matched": "Duration is close to the horizon: the price drop and the reinvestment gain nearly offset each other (immunization)."
     }
+  },
+  "more": {
+    "goals": "Goals & savings",
+    "goals_count_one": "{{count}} goal",
+    "goals_count_other": "{{count}} goals",
+    "goals_empty": "no goals yet",
+    "limits_over_one": "{{count}} exceeded",
+    "limits_over_other": "{{count}} exceeded",
+    "limits_count_one": "{{count}} limit",
+    "limits_count_other": "{{count}} limits",
+    "limits_empty": "none set yet",
+    "accounts_count_one": "{{count}} account",
+    "accounts_count_other": "{{count}} accounts",
+    "account_negative": "{{name}} is negative",
+    "analytics_sub": "capital and cash flow",
+    "categories": "Categories & tags",
+    "categories_sub": "where the money goes",
+    "strategies": "Bond strategies",
+    "strategies_sub": "how each method works",
+    "settings_sub": "currency, categories, theme",
+    "group_money": "Money",
+    "group_analysis": "Analysis",
+    "group_app": "App"
   }
 }

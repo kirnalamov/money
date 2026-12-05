@@ -15,8 +15,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col">
       <Sidebar />
-      <main className="flex-1 md:pl-[232px] pb-16 md:pb-0">
-        <div className="mx-auto max-w-[1600px] px-4 py-6 md:px-10 md:pt-8 md:pb-12">{children}</div>
+      <main className="flex-1 pb-[calc(76px+env(safe-area-inset-bottom))] md:pb-0 md:pl-[232px]">
+        <div className="mx-auto max-w-[1600px] px-4 pt-[18px] pb-6 md:px-10 md:pt-8 md:pb-12">{children}</div>
       </main>
       <MobileNav />
     </div>

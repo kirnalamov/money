@@ -2197,5 +2197,36 @@
       "short": "Дюрация меньше горизонта: при росте ставок итог даже выше — выплаты реинвестируются дороже. Риск — снижение ставок.",
       "matched": "Дюрация близка к горизонту: падение цены и выгода от реинвестиции почти компенсируют друг друга (иммунизация)."
     }
+  },
+  "more": {
+    "goals": "Цели и накопления",
+    "goals_count_one": "{{count}} цель",
+    "goals_count_few": "{{count}} цели",
+    "goals_count_many": "{{count}} целей",
+    "goals_count_other": "{{count}} цели",
+    "goals_empty": "пока нет целей",
+    "limits_over_one": "{{count}} превышен",
+    "limits_over_few": "{{count}} превышено",
+    "limits_over_many": "{{count}} превышено",
+    "limits_over_other": "{{count}} превышено",
+    "limits_count_one": "{{count}} лимит",
+    "limits_count_few": "{{count}} лимита",
+    "limits_count_many": "{{count}} лимитов",
+    "limits_count_other": "{{count}} лимита",
+    "limits_empty": "пока не заданы",
+    "accounts_count_one": "{{count}} счёт",
+    "accounts_count_few": "{{count}} счёта",
+    "accounts_count_many": "{{count}} счетов",
+    "accounts_count_other": "{{count}} счёта",
+    "account_negative": "{{name}} в минусе",
+    "analytics_sub": "капитал и денежный поток",
+    "categories": "Категории и теги",
+    "categories_sub": "куда уходят деньги",
+    "strategies": "Стратегии облигаций",
+    "strategies_sub": "справочник методов",
+    "settings_sub": "валюта, категории, тема",
+    "group_money": "Деньги",
+    "group_analysis": "Анализ",
+    "group_app": "Приложение"
   }
 }
