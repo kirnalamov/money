@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { useMarketExtras } from "@/components/portfolio/use-market-extras";
 import { usePref } from "@/lib/prefs";
 import { useBrokerSettings } from "@/lib/broker-settings";
@@ -773,7 +774,10 @@ export default function PortfolioPage() {
                         key={`${p.symbol}-${p.accountId}`}
                         className="grid grid-cols-[minmax(220px,2.2fr)_70px_110px_110px_130px_150px_108px] items-center gap-4 border-t border-[#1E211C] px-7 py-3.5 transition-colors hover:bg-[#1A1D19]"
                       >
-                        <div className="flex min-w-0 items-center gap-3.5">
+                        <Link
+                          href={`/portfolio/${encodeURIComponent(p.symbol)}${p.assetClass === "bond" ? "?cls=bond" : ""}`}
+                          className="group flex min-w-0 items-center gap-3.5 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F24E]"
+                        >
                           <SecurityLogo
                             key={p.symbol}
                             symbol={p.symbol}
@@ -789,7 +793,7 @@ export default function PortfolioPage() {
                             color={lc}
                           />
                           <span className="flex min-w-0 flex-col items-start gap-0.5">
-                            <span className="text-[14.5px] font-semibold">{p.symbol}</span>
+                            <span className="text-[14.5px] font-semibold group-hover:text-[#C6F24E]">{p.symbol}</span>
                             <span className="max-w-full truncate text-[12.5px] text-[#8D9388]">
                               {p.name} · {accountName(p.accountId)}
                             </span>
@@ -799,7 +803,7 @@ export default function PortfolioPage() {
                               </span>
                             )}
                           </span>
-                        </div>
+                        </Link>
                         <span className="text-right font-medium">
                           {fmtNum(p.quantity, p.quantity % 1 ? 2 : 0)}
                         </span>
