@@ -11,7 +11,10 @@ const en = locale('en');
 
 const flatten = (obj, prefix = '') => Object.entries(obj).flatMap(([k, v]) =>
   v && typeof v === 'object' ? flatten(v, `${prefix}${k}.`) : [`${prefix}${k}`]);
-const has = (dict, key) => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), dict) !== undefined;
+const lookup = (dict, key) => key.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), dict) !== undefined;
+// t("x", { count }) ищет x_one / x_few / x_many / x_other — формы зависят от языка
+const PLURAL = /_(zero|one|two|few|many|other)$/;
+const has = (dict, key) => lookup(dict, key) || lookup(dict, `${key}_other`) || lookup(dict, `${key}_one`);
 
 const files = [];
 const walk = (dir) => {
@@ -36,8 +39,8 @@ for (const file of files) {
 }
 assert.deepEqual([...missing], [], `ключи без перевода:\n${[...missing].join('\n')}`);
 
-const ruKeys = new Set(flatten(ru));
-const enKeys = new Set(flatten(en));
+const ruKeys = new Set(flatten(ru).map((k) => k.replace(PLURAL, '')));
+const enKeys = new Set(flatten(en).map((k) => k.replace(PLURAL, '')));
 const onlyRu = [...ruKeys].filter((k) => !enKeys.has(k));
 const onlyEn = [...enKeys].filter((k) => !ruKeys.has(k));
 assert.deepEqual(onlyRu, [], `есть в ru, нет в en: ${onlyRu.join(', ')}`);

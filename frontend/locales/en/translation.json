@@ -437,8 +437,14 @@
       "month_pick": "Month",
       "hint": "Pick the first and last date",
       "reset": "Reset",
-      "apply": "Done"
-    }
+      "apply": "Done",
+      "custom_short": "Dates",
+      "pick": "Pick dates"
+    },
+    "nothing_found": "Nothing found. Change the search or filter.",
+    "count_one": "transaction",
+    "count_few": "transactions",
+    "count_many": "transactions"
   },
   "portfolio": {
     "title": "Portfolio Analytics",
@@ -639,7 +645,18 @@
     "period_all": "All time",
     "no_div_year": "No dividends in a year",
     "in_securities": "In securities",
-    "free_cash": "Free cash"
+    "free_cash": "Free cash",
+    "invested_short": "Invested",
+    "profit_short": "Profit",
+    "of_word": "of",
+    "asset_type": "Asset type",
+    "pcs": "pcs",
+    "nkd_title": "Accrued interest on bonds",
+    "nkd_since": "accrued since the last coupons",
+    "days_of": "{{n}} of {{m}} days",
+    "nkd_note": "When you sell, the buyer pays you the accrued interest; it resets on the coupon date.",
+    "per_year_short": "a year",
+    "pick_bonds_sub": "by amount, term and strategy"
   },
   "savings": {
     "title": "Savings & Goals",
@@ -1394,7 +1411,10 @@
     "required": "mandatory",
     "goals": "Goals",
     "per_day": "per day",
-    "avg_per_day": "Average spending over the period"
+    "avg_per_day": "Average spending over the period",
+    "limits_goals": "Limits & goals",
+    "goal_word": "Goal",
+    "chart_period": "Chart period"
   },
   "dialogs": {
     "trade_no_brokerage": "No brokerage account in the security's currency.",
@@ -1784,7 +1804,14 @@
       "manual_value_ph": "Amount, {{c}}",
       "manual_add": "Add",
       "manual_open": "Add a payout manually"
-    }
+    },
+    "metrics_short": "Metrics",
+    "events_short": "Events",
+    "ops_short": "Transactions",
+    "back": "Back to portfolio",
+    "share_of": "{{v}} of portfolio",
+    "details": "Details",
+    "sections": "Sections"
   },
   "bondsGuide": {
     "strategies": {
@@ -2115,16 +2142,19 @@
       "risk_high": "{{share}}% of the basket is in BB and B bonds: higher yield, but a real default risk. Check the issuers.",
       "risk_safe": "OFZ only — minimal default risk.",
       "too_small": "The amount isn't enough for a single lot — increase it or choose another strategy.",
-      "yield": "The issues with the highest after-tax yield adjusted for default risk were taken — not just the highest YTM.",
+      "yield": "The issues with the highest after-tax yield net of expected default losses, weighted up for risk, were taken — not just the highest YTM.",
       "income": "Issues are chosen so their coupons fall in different months: payouts in {{n}} of 12 months.",
       "income_gaps": "{{n}} months have no payouts — add money or allow more issues.",
       "caps": "Diversification: at most {{issuer}}% per issuer and {{corp}}% in corporate bonds.",
+      "ranking": "The selection is stricter than the average shown: when ranking issues, expected default losses count ×{{k}}, so the extra spread of lower-rated bonds doesn't always outweigh their risk. “Risk-adjusted” is the plain average, with losses counted once.",
       "concentrated": "The amount is small, so {{name}} takes {{share}}% — above the limit. Increase the amount for better diversification.",
       "offer_put": "{{count}} issues have a put date: term and yield run to it, and you can sell the bonds back on that date.",
       "offer_call": "{{count}} issues have a call date: the issuer may redeem them early, the yield runs to that date.",
       "floater_est": "Future floater coupons are unknown: cash flows are set to match the Moscow Exchange market yield.",
       "linker_real": "OFZ-IN face value is indexed to inflation — the calculation uses the break-even inflation the market prices in now.",
-      "ldv": "{{count}} issues run 3+ years: no tax on the discount at maturity (long-term holding exemption)."
+      "ldv": "{{count}} issues are held more than 3 years: no tax on the discount at maturity (long-term holding exemption, up to ₽3M per full year held).",
+      "ldv_cap": "Long-term holding exemption is capped: for redemptions in {{year}} at most ₽{{limit}}M of discount is tax-free (₽3M × full years held); tax on the rest is included. Other securities you sell that year share the same limit.",
+      "tax_15": "Investment income of the selection exceeds ₽2.4M in {{years}}: tax above that is 15%, included in the yield. Your other investment income that year counts toward the threshold too."
     },
     "offer": "put date",
     "ofz": "OFZ",
@@ -2189,6 +2219,61 @@
       "pp": "{{v}} pp",
       "short": "Duration is shorter than the horizon: if rates rise, the result is even better as payouts are reinvested higher. The risk is falling rates.",
       "matched": "Duration is close to the horizon: the price drop and the reinvestment gain nearly offset each other (immunization)."
+    },
+    "m": {
+      "subtitle": "amount, term, risk and strategy",
+      "amount": "Amount to invest",
+      "horizon": "Horizon",
+      "years_word": "years",
+      "risk": "Risk",
+      "more": "More options",
+      "filters_one": "{{count}} filter",
+      "filters_other": "{{count}} filters",
+      "with_tax": "with tax",
+      "tax_note": "net of accrued interest, with the 3-year exemption; fee {{c}}%",
+      "issues": "{{n}} issues",
+      "composition": "Holdings",
+      "until": "to {{d}}",
+      "nkd": "Accrued",
+      "cal_note": "{{tax}}total {{v}}",
+      "after_tax": "After tax, ",
+      "ytm_note": "market {{v}}",
+      "reinvest": "with reinvestment",
+      "month_net": "Per month after tax",
+      "month": "Per month",
+      "per_year": "{{v}} a year",
+      "exp_loss": "−{{v}} pp expected loss",
+      "no_default": "no default risk",
+      "left": "left over {{v}}",
+      "back": "Back to bond picker",
+      "all_strategies": "All strategies",
+      "swipe": "Swipe the table sideways →",
+      "terms": "Terms",
+      "collapse": "Show less",
+      "show_all": "Show all {{n}}"
     }
+  },
+  "more": {
+    "goals": "Goals & savings",
+    "goals_count_one": "{{count}} goal",
+    "goals_count_other": "{{count}} goals",
+    "goals_empty": "no goals yet",
+    "limits_over_one": "{{count}} exceeded",
+    "limits_over_other": "{{count}} exceeded",
+    "limits_count_one": "{{count}} limit",
+    "limits_count_other": "{{count}} limits",
+    "limits_empty": "none set yet",
+    "accounts_count_one": "{{count}} account",
+    "accounts_count_other": "{{count}} accounts",
+    "account_negative": "{{name}} is negative",
+    "analytics_sub": "capital and cash flow",
+    "categories": "Categories & tags",
+    "categories_sub": "where the money goes",
+    "strategies": "Bond strategies",
+    "strategies_sub": "how each method works",
+    "settings_sub": "currency, categories, theme",
+    "group_money": "Money",
+    "group_analysis": "Analysis",
+    "group_app": "App"
   }
 }

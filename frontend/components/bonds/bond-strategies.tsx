@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronLeft } from "lucide-react";
 import { STRATEGIES, type Strategy } from "@/lib/bonds";
 import { cn } from "@/lib/utils";
 
@@ -46,6 +46,13 @@ export function BondStrategies() {
   const { t } = useTranslation();
   const [goal, setGoal] = useState<Goal>("income");
   const chosen = GOALS.find((g) => g.id === goal)!.strategy;
+  // телефон: раскрытая карточка и полный словарь
+  const [open, setOpen] = useState<Strategy | "">(chosen);
+  const [allTerms, setAllTerms] = useState(false);
+  const pickGoal = (id: Goal) => {
+    setGoal(id);
+    setOpen(GOALS.find((g) => g.id === id)!.strategy);
+  };
   const text = (id: Strategy): StrategyText => {
     const v = t(`bondsGuide.strategies.${id}`, { returnObjects: true }) as unknown;
     const o = (v && typeof v === "object" ? v : {}) as Partial<StrategyText>;
@@ -55,8 +62,148 @@ export function BondStrategies() {
   const levels = asArray<string>(t("bondsGuide.levels", { returnObjects: true }));
   const terms = asArray<[string, string]>(t("bondsGuide.terms", { returnObjects: true }));
 
+  const mobile = (
+    <div className="flex flex-col gap-[18px] md:hidden">
+      <header className="-mx-1 -mt-1 flex items-center gap-2">
+        <Link href="/bonds" aria-label={t("bonds.m.back", "Назад к подбору")} className="flex h-11 w-11 flex-none items-center justify-center rounded-[14px] text-[#F1F3EE] active:bg-[#1A1D19]">
+          <ChevronLeft className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
+        </Link>
+        <h1 className="m-0 min-w-0 flex-1 truncate text-[19px] font-bold">{t("more.strategies", "Стратегии облигаций")}</h1>
+      </header>
+
+      <section aria-label={t("bonds.chooser", "Какую стратегию выбрать")}>
+        <h2 className="m-0 mb-2.5 text-[15px] font-bold">{t("bonds.what_matters", "Что для вас важнее?")}</h2>
+        <div role="group" aria-label={t("bonds.goal", "Цель")} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-2.5">
+          {GOALS.map((g) => {
+            const on = g.id === goal;
+            return (
+              <button
+                key={g.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => pickGoal(g.id)}
+                className={cn("h-10 flex-none whitespace-nowrap rounded-xl border px-3.5 text-[13.5px] font-semibold", on ? "border-[#C6F24E] bg-[rgba(198,242,78,0.10)] text-[#F1F3EE]" : "border-[#2A2E27] text-[#A2A89C]")}
+              >
+                {t(`bondsGuide.goals.${g.id}.label`)}
+              </button>
+            );
+          })}
+        </div>
+        <div className="mt-1.5 rounded-[18px] border border-[#2A3122] bg-[linear-gradient(160deg,#1B2114_0%,#151714_70%)] p-4" aria-live="polite">
+          <div className="text-[12.5px] text-[#8D9388]">{t("bonds.fits", "Подойдёт")}</div>
+          <div className="text-xl font-bold text-[#C6F24E]">{text(chosen).name}</div>
+          <div className="mt-1 text-[13.5px] text-[#C9CEC3]">{t(`bondsGuide.goals.${goal}.why`)}</div>
+          <Link href="/bonds" className="mt-3 inline-flex h-10 items-center rounded-xl bg-[#C6F24E] px-3.5 text-sm font-bold text-[#10170A] active:scale-[0.97]">
+            {t("bonds.pick", "Подобрать облигации")}
+          </Link>
+        </div>
+      </section>
+
+      <section aria-label={t("bonds.m.all_strategies", "Все стратегии")} className="flex flex-col gap-2.5">
+        <h2 className="m-0 text-[15px] font-bold">{t("bonds.m.all_strategies", "Все стратегии")}</h2>
+        {STRATEGIES.map((st) => {
+          const x = text(st.id);
+          const match = st.id === chosen;
+          const isOpen = st.id === open;
+          return (
+            <article key={st.id} className={cn("overflow-hidden rounded-[18px] border bg-[#151714]", match ? "border-[#C6F24E]" : "border-[#232721]")}>
+              <button
+                type="button"
+                aria-expanded={isOpen}
+                onClick={() => setOpen(isOpen ? "" : st.id)}
+                className="flex min-h-16 w-full items-center gap-3 px-3.5 py-3 text-left"
+              >
+                <span className="flex h-7 flex-none items-end gap-[3px] rounded-[10px] bg-[#121411] px-2 py-1.5 box-content" aria-hidden="true">
+                  {st.glyph.map((h, i) => (
+                    <span key={i} className="w-[5px] rounded-sm" style={{ height: `${h}%`, minHeight: 2, background: match ? ACCENT : "#6B7166" }} />
+                  ))}
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="text-[15px] font-bold">{x.name}</span>
+                  <span className="text-[12.5px] text-[#8D9388]">{t(`bondsGuide.strategies.${st.id}.short`)}</span>
+                </span>
+                <ChevronDown className={cn("h-5 w-5 flex-none text-[#8D9388] transition-transform", isOpen && "rotate-180")} aria-hidden="true" />
+              </button>
+              {isOpen && (
+                <div className="flex flex-col gap-3 px-3.5 pb-4">
+                  <p className="m-0 text-sm text-[#C9CEC3]">{x.idea}</p>
+                  {x.steps.map((step, i) => (
+                    <div key={i} className="flex gap-2.5 text-[13.5px] text-[#C9CEC3]">
+                      <span className="flex h-[22px] w-[22px] flex-none items-center justify-center rounded-[7px] bg-[#1E211C] text-xs font-bold text-[#F1F3EE]">{i + 1}</span>
+                      <span>{step}</span>
+                    </div>
+                  ))}
+                  <div className="rounded-xl bg-[#121411] px-3 py-2.5 text-[13px]">
+                    <span className="text-[#8D9388]">{t("bonds.fit_if", "Подходит, если")} </span>
+                    <span>{x.fit}</span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-xl bg-[rgba(110,231,160,0.07)] px-3 py-2.5">
+                      <div className="mb-1 text-xs font-bold text-[#6EE7A0]">{t("bonds.pros", "Плюсы")}</div>
+                      {x.pros.map((p) => <div key={p} className="text-[12.5px] text-[#C9CEC3]">+ {p}</div>)}
+                    </div>
+                    <div className="rounded-xl bg-[rgba(248,113,113,0.07)] px-3 py-2.5">
+                      <div className="mb-1 text-xs font-bold text-[#F87171]">{t("bonds.cons", "Минусы")}</div>
+                      {x.cons.map((c) => <div key={c} className="text-[12.5px] text-[#C9CEC3]">− {c}</div>)}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </section>
+
+      <section aria-label={t("bonds.comparison", "Сравнение")}>
+        <h2 className="m-0 mb-1 text-[15px] font-bold">{t("bonds.comparison", "Сравнение")}</h2>
+        <div className="mb-2.5 text-[12.5px] text-[#8D9388]">{t("bonds.m.swipe", "Листайте таблицу вбок →")}</div>
+        <div className="no-scrollbar -mx-4 overflow-x-auto px-4 pb-2.5">
+          <div className="min-w-[600px] overflow-hidden rounded-2xl border border-[#232721] bg-[#151714]">
+            <div className="grid grid-cols-[130px_repeat(5,minmax(0,1fr))] gap-2 px-3 py-2.5 text-[10.5px] font-bold uppercase tracking-[0.04em] text-[#8D9388]">
+              <span>{t("bonds.strategy", "Стратегия")}</span>
+              {criteria.map((c) => <span key={c}>{c}</span>)}
+            </div>
+            {STRATEGIES.map((st) => (
+              <div key={st.id} className="grid grid-cols-[130px_repeat(5,minmax(0,1fr))] items-center gap-2 border-t border-[#1E211C] px-3 py-[11px]">
+                <span className="text-[13px] font-semibold" style={{ color: st.id === chosen ? ACCENT : undefined }}>{text(st.id).name}</span>
+                {RATES[st.id].map((v, i) => (
+                  <span key={i} className="flex gap-[3px]" role="img" aria-label={`${criteria[i] ?? ""}: ${levels[v - 1] ?? v}`}>
+                    {[1, 2, 3].map((k) => (
+                      <span key={k} className="h-2 w-2 rounded-full" style={{ background: v >= k ? ACCENT : "#2A2E27" }} />
+                    ))}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section aria-label={t("bonds.glossary", "Словарь")} className="overflow-hidden rounded-[18px] border border-[#232721] bg-[#151714]">
+        <h2 className="m-0 px-4 pb-1 pt-3.5 text-[15px] font-bold">{t("bonds.m.terms", "Термины")}</h2>
+        <dl className="m-0">
+          {(allTerms ? terms : terms.slice(0, 4)).map(([term, def], i) => (
+            <div key={term} className={cn("px-4 py-2.5", i > 0 && "border-t border-[#1E211C]")}>
+              <dt className="text-sm font-bold">{term}</dt>
+              <dd className="m-0 mt-0.5 text-[13px] text-[#A2A89C]">{def}</dd>
+            </div>
+          ))}
+        </dl>
+        {terms.length > 4 && (
+          <button type="button" aria-expanded={allTerms} onClick={() => setAllTerms(!allTerms)} className="min-h-12 w-full border-t border-[#1E211C] text-sm font-semibold text-[#C6F24E]">
+            {allTerms ? t("bonds.m.collapse", "Свернуть") : t("bonds.m.show_all", "Показать все {{n}}", { n: terms.length })}
+          </button>
+        )}
+      </section>
+
+      <p className="m-0 text-[11.5px] text-[#8D9388]">{t("bonds.guide_disclaimer", "Справочный материал, а не индивидуальная инвестиционная рекомендация. Облигации могут дешеветь, а эмитенты — не выполнить обязательства.")}</p>
+    </div>
+  );
+
   return (
-    <div className="flex flex-col gap-5 pb-20 text-[#F1F3EE] md:pb-6">
+    <div className="flex flex-col gap-5 pb-2 text-[#F1F3EE] md:pb-6">
+      {mobile}
+      <div className="hidden md:contents">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <nav aria-label={t("security.breadcrumb", "Навигация")} className="text-[13px] text-[#8D9388]">
@@ -196,6 +343,7 @@ export function BondStrategies() {
       <p className="max-w-[760px] text-xs text-[#8D9388]">
         {t("bonds.guide_disclaimer", "Справочный материал, а не индивидуальная инвестиционная рекомендация. Облигации могут дешеветь, а эмитенты — не выполнить обязательства.")}
       </p>
+      </div>
     </div>
   );
 }
