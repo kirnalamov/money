@@ -1394,7 +1394,10 @@
     "required": "mandatory",
     "goals": "Goals",
     "per_day": "per day",
-    "avg_per_day": "Average spending over the period"
+    "avg_per_day": "Average spending over the period",
+    "limits_goals": "Limits & goals",
+    "goal_word": "Goal",
+    "chart_period": "Chart period"
   },
   "dialogs": {
     "trade_no_brokerage": "No brokerage account in the security's currency.",

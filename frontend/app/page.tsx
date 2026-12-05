@@ -31,6 +31,25 @@ const AMBER = "#FBBF24";
 const PERIODS = ["7D", "30D", "3M", "6M", "1Y", "ALL"] as const;
 type Period = (typeof PERIODS)[number];
 
+const MOBILE_PERIODS = ["7D", "30D", "3M", "1Y"] as const;
+
+/** Линия капитала без осей — для карточки на телефоне. */
+function Sparkline({ values, color, label }: { values: number[]; color: string; label: string }) {
+  if (values.length < 2) return <div className="mt-3.5 h-[72px]" />;
+  const lo = Math.min(...values);
+  const hi = Math.max(...values);
+  const span = hi - lo || 1;
+  const pts = values.map((v, i) => `${((i / (values.length - 1)) * 100).toFixed(2)},${(96 - ((v - lo) / span) * 90).toFixed(2)}`).join(" ");
+  return (
+    <div className="relative mt-3.5 h-[72px]">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={label} className="absolute inset-0 h-full w-full overflow-visible">
+        <polygon points={`${pts} 100,100 0,100`} fill={color} fillOpacity={0.12} />
+        <polyline points={pts} fill="none" stroke={color} strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+    </div>
+  );
+}
+
 const cardCls = "box-border rounded-[20px] border border-[#232721] bg-[#151714] px-6 py-[22px]";
 const h2Cls = "text-xl font-semibold";
 const moreCls = "text-[13px] font-semibold text-[#A2A89C] no-underline transition-colors hover:text-[#F1F3EE]";
@@ -210,6 +229,12 @@ export default function OverviewPage() {
   const rangeFrom = points[0]?.date;
   const kShort = (v: number) => (v >= 1000 ? `${(v / 1000).toFixed(1).replace(".", ",")} ${t("common.thousands_short", "тыс.")} ${defaultCurrency === "USD" ? "$" : defaultCurrency === "EUR" ? "€" : defaultCurrency === "RUB" ? "₽" : "£"}` : fmtMoney(v, defaultCurrency, 0));
 
+  // цвет линии на телефоне — по изменению за показанный период
+  const sparkFirst = points[0]?.value ?? 0;
+  const sparkPct = sparkFirst !== 0 ? (((points.at(-1)?.value ?? sparkFirst) - sparkFirst) / Math.abs(sparkFirst)) * 100 : 0;
+  const sparkTone = changeTone(sparkPct, differenceInCalendarDays(chartEnd, effStart));
+  const periodLabel = (p: Period) => (p === "7D" ? t("overview.p7d", "7Д") : p === "30D" ? t("overview.p30d", "30Д") : p === "3M" ? t("overview.p3m", "3М") : p === "6M" ? t("overview.p6m", "6М") : p === "1Y" ? t("overview.p1y", "1Г") : t("overview.pall", "Все"));
+
   const quick = [
     { label: t("overview.q_expense", "Расход"), sub: t("overview.q_expense_sub", "записать трату"), icon: <ArrowUpRight className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />, color: RED, bg: "bg-[#F87171]/[0.12]", onClick: () => setActiveType("expense") },
     { label: t("overview.q_income", "Доход"), sub: t("overview.q_income_sub", "зарплата, подработка"), icon: <ArrowDownLeft className="h-5 w-5" strokeWidth={2.6} aria-hidden="true" />, color: MINT, bg: "bg-[#6EE7A0]/[0.12]", onClick: () => setActiveType("income") },
@@ -220,8 +245,20 @@ export default function OverviewPage() {
 
   return (
     <ProtectedRoute>
-      <div className="flex flex-col gap-5 pb-20 text-[#F1F3EE] tabular-nums md:pb-6">
-        <header className="flex flex-wrap items-end justify-between gap-4">
+      <div className="flex flex-col gap-4 pb-2 text-[#F1F3EE] tabular-nums md:gap-5 md:pb-6">
+        {/* шапка на телефоне */}
+        <header className="flex items-center gap-3 md:hidden">
+          <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl bg-[#C6F24E] text-[#10170A]">
+            <Wallet className="h-[21px] w-[21px]" strokeWidth={2} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="m-0 text-[22px] font-bold tracking-[-0.02em]">{t("dashboard.title")}</h1>
+            <div className="text-[13px] text-[#8D9388]">{todayTxt.toLowerCase()}</div>
+          </div>
+          <NotificationBell className="h-11 w-11 rounded-[14px]" />
+        </header>
+
+        <header className="hidden flex-wrap items-end justify-between gap-4 md:flex">
           <div>
             <h1 className="text-[30px] font-bold tracking-[-0.02em]">{t("dashboard.title")}</h1>
             <p className="mt-1 text-sm text-[#8D9388]">
@@ -255,6 +292,207 @@ export default function OverviewPage() {
           />
         )}
 
+        {/* ===== ТЕЛЕФОН ===== */}
+        <div className="flex flex-col gap-4 md:hidden">
+          {/* капитал */}
+          <section aria-label={t("dashboard.net_worth_total")} className="rounded-[24px] border border-[#2A3122] bg-[linear-gradient(160deg,#1B2114_0%,#151714_60%)] p-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[13px] font-medium text-[#A2A89C]">{t("dashboard.net_worth_total")}</span>
+              {Math.abs(monthPct) > 0.005 && (
+                <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[12.5px] font-semibold" style={{ background: `${monthColor}24`, color: monthColor }}>
+                  {monthTone === "up" ? "↗" : monthTone === "down" ? "↘" : "→"} {monthChange >= 0 ? "+" : MINUS}
+                  {Math.abs(monthPct).toFixed(1).replace(".", ",")}% {t("overview.per_month", "за месяц")}
+                </span>
+              )}
+            </div>
+            <div className="mt-1.5 text-[38px] font-bold leading-[1.15] tracking-[-0.03em]">{fmtMoney(breakdown.total, defaultCurrency)}</div>
+            <div className="text-[13px] text-[#8D9388]">
+              {t("overview.month_change", "За месяц")}: <span className="font-semibold" style={{ color: monthColor }}>{signedMoney(monthChange, defaultCurrency)}</span>
+            </div>
+            <Sparkline values={points.map((p) => p.value)} color={TONE_COLOR[sparkTone]} label={t("overview.capital_dynamics", "Динамика капитала")} />
+            <div role="group" aria-label={t("overview.chart_period", "Период графика")} className="mt-3 flex gap-1 rounded-xl bg-[rgba(14,15,14,0.6)] p-1">
+              {MOBILE_PERIODS.map((p) => {
+                const on = per === p && !chartRange?.from;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => { setChartRange(undefined); setPer(p); }}
+                    className={cn("h-[34px] flex-1 rounded-[9px] text-[13px] font-semibold transition-colors", on ? "bg-[#2A2F27] text-[#F1F3EE]" : "bg-transparent text-[#A2A89C]")}
+                  >
+                    {periodLabel(p)}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* из чего состоит капитал */}
+          <div className="grid grid-cols-2 gap-2.5">
+            {[comp[1], comp[2], comp[0], comp[3]].map((c) => (
+              <Link
+                key={c.label}
+                href={c.href}
+                className={cn("rounded-[18px] border bg-[#151714] p-3.5 text-inherit no-underline transition-transform active:scale-[0.97]", c.v < 0 ? "border-[#F87171]/35" : "border-[#232721]")}
+              >
+                <div className="text-[12.5px] text-[#8D9388]">{c.label}</div>
+                <div className="mt-0.5 truncate text-lg font-bold" style={{ color: c.v < 0 ? RED : "#F1F3EE" }}>{c.v < 0 ? MINUS : ""}{fmtMoney(Math.abs(c.v), defaultCurrency)}</div>
+                <div className="truncate text-xs text-[#8D9388]">{c.sub}</div>
+              </Link>
+            ))}
+          </div>
+
+          {/* быстрые действия */}
+          <section aria-label={t("dashboard.quick_actions.title")} className="grid grid-cols-4 gap-2">
+            {quick.slice(0, 4).map((qa) => (
+              <button
+                key={qa.label}
+                type="button"
+                onClick={qa.onClick}
+                className="flex flex-col items-center gap-1.5 rounded-2xl border border-[#232721] bg-[#151714] px-1 py-3 text-xs font-semibold text-[#F1F3EE] transition-transform active:scale-[0.97]"
+              >
+                <span className={cn("flex h-10 w-10 items-center justify-center rounded-xl text-lg font-bold", qa.bg)} style={{ color: qa.color }}>{qa.icon}</span>
+                {qa.label}
+              </button>
+            ))}
+          </section>
+
+          {/* требует внимания — карточки листаются вбок */}
+          {alerts.length > 0 && (
+            <section aria-label={t("overview.attention", "Требует внимания")}>
+              <div className="mb-2.5 flex items-baseline justify-between">
+                <h2 className="m-0 text-[17px] font-bold">{t("overview.attention", "Требует внимания")}</h2>
+                <span className="text-[13px] text-[#8D9388]">{alerts.length}</span>
+              </div>
+              <div className="no-scrollbar -mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-2.5">
+                {alerts.map((al) => {
+                  const c = al.tone === "red" ? RED : al.tone === "green" ? MINT : AMBER;
+                  return (
+                    <div key={al.id} className="box-border flex w-[268px] flex-none snap-start items-start gap-3 rounded-[18px] border bg-[#151714] p-3.5" style={{ borderColor: withAlpha(c, 0.35) }}>
+                      <span className="flex h-8 w-8 flex-none items-center justify-center rounded-[10px] font-extrabold" style={{ background: withAlpha(c, 0.14), color: c }}>{al.tone === "green" ? "✓" : "!"}</span>
+                      <Link href={al.href} onClick={() => readNotification(al.id)} className="flex min-w-0 flex-1 flex-col gap-0.5 text-inherit no-underline">
+                        <span className="text-sm font-semibold">{al.title}</span>
+                        <span className="text-[12.5px] text-[#8D9388]">{al.text}</span>
+                      </Link>
+                      <button type="button" onClick={() => hideNotification(al.id)} aria-label={`${t("overview.hide", "Скрыть")}: ${al.title}`} className="-mr-1.5 -mt-1.5 h-8 w-8 flex-none rounded-lg text-lg text-[#8D9388]">×</button>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* итог месяца */}
+          <section aria-label={t("overview.month_result", "Итог месяца")} className="rounded-[22px] border border-[#232721] bg-[#151714] p-[18px]">
+            <div className="flex items-baseline justify-between">
+              <h2 className="m-0 text-[17px] font-bold">{t("overview.result_of", "Итог")} {format(now, "MMMM", { locale: dateLocale })}</h2>
+              <Link href="/transactions" className="text-[13px] font-semibold text-[#C6F24E] no-underline">{t("common.transactions")} →</Link>
+            </div>
+            <div className="mt-1.5 text-[28px] font-bold" style={{ color: month.net >= 0 ? MINT : RED }}>{signedMoney(month.net, defaultCurrency)}</div>
+            <div className="mt-3 flex h-2 gap-[3px]" role="img" aria-label={`${t("overview.expenses", "Расходы")} ${Math.round(expensePct)}%`}>
+              <span className="rounded" style={{ flex: `${expensePct.toFixed(1)} 1 0`, background: "#F1F3EE" }} />
+              {expensePct < 100 && <span className="rounded" style={{ flex: `${(100 - expensePct).toFixed(1)} 1 0`, background: MINT }} />}
+            </div>
+            <div className="mt-2.5 flex justify-between text-[13px]">
+              <span><span className="text-[#8D9388]">{t("overview.income", "Доходы")}</span> {fmtMoney(month.income, defaultCurrency)}</span>
+              <span><span className="text-[#8D9388]">{t("overview.expenses", "Расходы")}</span> {fmtMoney(month.expense, defaultCurrency)}</span>
+            </div>
+          </section>
+
+          {/* лимиты и цели */}
+          {(monthlyLimits.length > 0 || goals.length > 0) && (
+            <section aria-label={t("overview.limits_goals", "Лимиты и цели")} className="flex flex-col gap-3.5 rounded-[22px] border border-[#232721] bg-[#151714] p-[18px]">
+              <h2 className="m-0 text-[17px] font-bold">{t("overview.limits_goals", "Лимиты и цели")}</h2>
+              {[
+                ...monthlyLimits.map((x) => {
+                  const color = x.d.status === "over" ? RED : x.d.status === "warn" ? AMBER : "#C6F24E";
+                  return {
+                    key: `l${x.l.id}`, href: "/limits", name: `${t("overview.limit_word", "Лимит")}: ${x.l.category}`, pct: Math.round(x.d.pct), color,
+                    note: x.d.status === "over" ? `${t("limits.exceeded_by", "Превышено на")} ${fmtMoney(x.d.spent - x.l.amount, x.l.currency)}` : `${fmtMoney(x.d.spent, x.l.currency)} ${t("limits.of", "из")} ${fmtMoney(x.l.amount, x.l.currency)}`,
+                    noteColor: x.d.status === "over" ? RED : "#8D9388",
+                  };
+                }),
+                ...goals.slice(0, 3).map((g, i) => {
+                  const pct = g.targetAmount > 0 ? Math.min(100, Math.round((g.currentAmount / g.targetAmount) * 100)) : 0;
+                  return {
+                    key: `g${g.id}`, href: "/savings", name: `${t("overview.goal_word", "Цель")}: ${g.name}`, pct, color: goalColor(i),
+                    note: `${fmtMoney(g.currentAmount, g.currency)} ${t("limits.of", "из")} ${fmtMoney(g.targetAmount, g.currency)}`, noteColor: "#8D9388",
+                  };
+                }),
+              ].map((b) => (
+                <Link key={b.key} href={b.href} className="block text-inherit no-underline">
+                  <div className="flex justify-between gap-2 text-sm">
+                    <span className="truncate font-semibold">{b.name}</span>
+                    <span className="font-bold" style={{ color: b.color }}>{b.pct}%</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 rounded-[3px] bg-[#232721]">
+                    <div className="h-1.5 rounded-[3px]" style={{ width: `${Math.min(100, b.pct)}%`, background: b.color }} />
+                  </div>
+                  <div className="mt-1 text-[12.5px]" style={{ color: b.noteColor }}>{b.note}</div>
+                </Link>
+              ))}
+            </section>
+          )}
+
+          {/* обязательные платежи — отметка «оплачено» есть только здесь, поэтому оставляем и на телефоне */}
+          {unpaidFirst.length > 0 && (
+            <section aria-label={t("dashboard.mandatory_expenses.title")} className="flex flex-col gap-2 rounded-[22px] border border-[#232721] bg-[#151714] p-[18px]">
+              <h2 className="m-0 mb-1 text-[17px] font-bold">{t("overview.mandatory", "Обязательные платежи")}</h2>
+              {unpaidFirst.map((e) => {
+                const paid = isPaidThisMonth(e.lastPaidDate);
+                return (
+                  <div key={e.id} className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => void toggleRecurringExpense(e.id)}
+                      aria-pressed={paid}
+                      aria-label={`${t("overview.mark_paid", "Отметить оплаченным")}: ${e.name}`}
+                      className={cn("flex h-11 w-11 flex-none items-center justify-center rounded-xl", paid ? "bg-[#6EE7A0]/15" : "bg-[#1E211C]")}
+                    >
+                      <span className={cn("flex h-6 w-6 items-center justify-center rounded-full border-2 text-[13px] font-bold text-[#10170A]", paid ? "border-[#6EE7A0] bg-[#6EE7A0]" : "border-[#C6F24E]")}>{paid ? "✓" : ""}</span>
+                    </button>
+                    <span className="min-w-0 flex-1">
+                      <span className={cn("block truncate font-semibold", paid && "line-through")}>{e.name}</span>
+                      <span className="block text-[12.5px] text-[#8D9388]">{paid ? `${t("overview.paid_in", "Оплачено в")} ${monthName}` : `${t("overview.until_day", "до")} ${e.dueDay} ${t("overview.day_suffix", "числа")}`}</span>
+                    </span>
+                    <b>{fmtMoney(e.amount, e.currency)}</b>
+                  </div>
+                );
+              })}
+            </section>
+          )}
+
+          {/* последние операции */}
+          <section aria-label={t("dashboard.recent_transactions", "Последние операции")} className="overflow-hidden rounded-[22px] border border-[#232721] bg-[#151714] pb-2">
+            <div className="flex items-baseline justify-between px-[18px] pb-2 pt-4">
+              <h2 className="m-0 text-[17px] font-bold">{t("overview.recent_ops", "Последние операции")}</h2>
+              <Link href="/transactions" className="text-[13px] font-semibold text-[#C6F24E] no-underline">{t("overview.all", "Все")} →</Link>
+            </div>
+            {recent.groups.length === 0 && <div className="px-[18px] py-4 text-[13px] text-[#8D9388]">{t("overview.no_ops", "В этом месяце операций пока нет")}</div>}
+            {recent.groups.flatMap((g) => g.list).slice(0, 4).map((tx) => {
+              const inc = tx.type === "income";
+              const exp = tx.type === "expense";
+              const color = tx.type === "transfer" ? "#7DD3FC" : catColor(tx.category);
+              const accCur = accounts.find((a) => a.id === tx.accountId)?.currency || tx.currency;
+              return (
+                <Link key={tx.id} href="/transactions" className="flex items-center gap-3 px-[18px] py-2.5 text-inherit no-underline active:bg-[#1A1D19]">
+                  <span className="flex h-10 w-10 flex-none items-center justify-center rounded-xl text-lg" style={{ background: tx.type === "transfer" ? "#1E211C" : withAlpha(color, 0.14), color }}>
+                    {tx.type === "transfer" ? "⇄" : catEmoji(tx.category) || (inc ? "↙" : "↗")}
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[14.5px] font-semibold">{tx.description || tx.category}</span>
+                    <span className="truncate text-[12.5px] text-[#8D9388]">{tx.type === "transfer" ? t("overview.q_transfer", "Перевод") : tx.category} · {format(new Date(tx.date), "d MMMM", { locale: dateLocale })}</span>
+                  </span>
+                  <span className="whitespace-nowrap font-bold" style={{ color: inc ? MINT : "#F1F3EE" }}>{inc ? "+" : exp ? MINUS : ""}{fmtMoney(tx.amount, accCur)}</span>
+                </Link>
+              );
+            })}
+          </section>
+        </div>
+
+        {/* ===== КОМПЬЮТЕР ===== */}
+        <div className="hidden md:contents">
         {/* ALERTS */}
         {alerts.length > 0 && (
           <section id="alerts" aria-label={t("overview.attention", "Требует внимания")} className="flex flex-wrap gap-3">
@@ -564,6 +802,7 @@ export default function OverviewPage() {
               </div>
             </section>
           </div>
+        </div>
         </div>
 
         <AddTransactionDialog
