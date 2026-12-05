@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useStore } from "@/lib/store";
 import { usePref } from "@/lib/prefs";
 import { fmtMoney, MINUS } from "@/lib/plutus-format";
+import { alertHit, usePriceAlerts, useWatchedQuotes } from "@/lib/price-alerts";
 import { limitDetail, limitTransactions, periodWindow } from "@/lib/limit-detail";
 
 export type NotificationTone = "red" | "amber" | "green";
@@ -27,7 +28,8 @@ const DAY = 86400000;
  *  - лимиты: превышение и приближение к лимиту (80%) — с учётом переключателей на странице «Лимиты»;
  *  - счета в минусе;
  *  - обязательные платежи: ближайшие и просроченные;
- *  - цели: срок скоро и цель достигнута.
+ *  - цели: срок скоро, цель достигнута и ежемесячное напоминание о взносе (в день зарплаты);
+ *  - цена бумаги дошла до заданного уровня (см. «Следить за ценой» на странице бумаги).
  * Статусы «прочитано» и «скрыто» хранятся в настройках аккаунта на сервере.
  */
 export function useNotifications() {
@@ -35,6 +37,10 @@ export function useNotifications() {
   const { accounts, transactions, limits, goals, recurringExpenses, defaultCurrency } = useStore();
   const [state, updateState] = usePref<State>(KEY, {});
   const [toggles] = usePref<Record<string, boolean>>("plutus-limit-toggles", {});
+  const [ui] = usePref<{ goalReminders?: Record<string, boolean> }>("plutus-ui", {});
+  const [alertsPref] = usePriceAlerts();
+  const alerts = alertsPref.items;
+  const quotes = useWatchedQuotes(alerts);
 
   const all = useMemo(() => {
     const now = new Date();
@@ -96,6 +102,26 @@ export function useNotifications() {
       });
     }
 
+    // день зарплаты: день месяца самого крупного дохода за последние два месяца (иначе 1-е число)
+    const recentIncome = transactions
+      .filter((tx) => tx.type === "income" && now.getTime() - new Date(tx.date).getTime() < 62 * DAY && tx.description !== "Корректировка баланса")
+      .sort((a, b) => b.amount - a.amount)[0];
+    const payday = recentIncome ? Math.min(new Date(recentIncome.date).getDate(), 28) : 1;
+    for (const g of goals) {
+      if (!ui.goalReminders?.[String(g.id)] || today < payday || g.currentAmount >= g.targetAmount) continue;
+      const monthsLeft = g.deadline ? Math.max(1, Math.ceil((new Date(g.deadline).getTime() - now.getTime()) / (30.44 * DAY))) : 0;
+      const need = monthsLeft ? Math.max(g.targetAmount - g.currentAmount, 0) / monthsLeft : 0;
+      out.push({
+        id: `goal-remind-${g.id}-${ym}`,
+        title: t("notifications.goal_remind", "Пора пополнить цель «{{name}}»", { name: g.name }),
+        text: need > 0
+          ? t("notifications.goal_remind_text", "Чтобы успеть к сроку, отложите {{amount}} в этом месяце", { amount: fmtMoney(need, g.currency) })
+          : t("notifications.goal_remind_free", "Ежемесячный взнос в день зарплаты"),
+        href: "/savings",
+        tone: "amber",
+      });
+    }
+
     for (const g of goals) {
       if (g.targetAmount > 0 && g.currentAmount >= g.targetAmount) {
         out.push({
@@ -118,9 +144,25 @@ export function useNotifications() {
         }
       }
     }
+    for (const [symbol, w] of Object.entries(alerts || {})) {
+      const q = quotes[symbol.toUpperCase()];
+      if (!q || !(q.price > 0)) continue;
+      for (const a of w.alerts) {
+        if (!alertHit(a, q.price)) continue;
+        out.push({
+          id: `px-${symbol}-${a.id}`,
+          title: a.kind === "below"
+            ? t("notifications.price_below", "{{symbol}}: цена ниже {{price}}", { symbol, price: fmtMoney(a.price, w.currency) })
+            : t("notifications.price_above", "{{symbol}}: цена выше {{price}}", { symbol, price: fmtMoney(a.price, w.currency) }),
+          text: `${t("notifications.price_now", "Сейчас {{price}}", { price: fmtMoney(q.price, q.currency || w.currency) })}${a.note ? ` · ${a.note}` : ""}`,
+          href: `/portfolio/${encodeURIComponent(symbol)}`,
+          tone: a.kind === "below" ? "amber" : "green",
+        });
+      }
+    }
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [limits, transactions, accounts, goals, recurringExpenses, toggles, defaultCurrency, t]);
+  }, [limits, transactions, accounts, goals, recurringExpenses, toggles, ui, alerts, quotes, defaultCurrency, t]);
 
   const items: AppNotification[] = useMemo(
     () => all.filter((n) => state[n.id] !== "hidden").map((n) => ({ ...n, read: state[n.id] === "read" })),

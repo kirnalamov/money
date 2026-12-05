@@ -11,6 +11,7 @@ class AccountBase(BaseModel):
     currency: Currency = Currency.USD
     provider: Optional[str] = Field(None, max_length=100)
     interest_rate: Optional[float] = Field(None, ge=0, le=100, allow_inf_nan=False)
+    include_in_total: bool = True
 
 class AccountCreate(AccountBase):
     pass
@@ -23,6 +24,7 @@ class AccountUpdate(BaseModel):
     currency: Optional[Currency] = None
     provider: Optional[str] = Field(None, max_length=100)
     interest_rate: Optional[float] = Field(None, ge=0, le=100, allow_inf_nan=False)
+    include_in_total: Optional[bool] = None
 
 class AccountInDBBase(AccountBase):
     id: int

@@ -26,6 +26,7 @@ export interface Account {
   currency: Currency;
   provider?: string; // e.g., 'Chase', 'Binance'
   interest_rate?: number | null; // ставка накопительного счёта, % годовых
+  include_in_total?: boolean; // учитывать в общем капитале (по умолчанию да)
   lastSync?: string; // ISO date
   created_at?: string;
   updated_at?: string;

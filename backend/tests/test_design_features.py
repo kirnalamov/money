@@ -66,6 +66,12 @@ async def check_features():
             assert bad.status_code == 422
             changed = await client.put(f"/api/v1/accounts/{made.json()['id']}", headers=headers, json={"interest_rate": None, "provider": ""})
             assert changed.json()["interest_rate"] is None
+            # «Учитывать в общем балансе»: по умолчанию да, можно выключить
+            assert made.json()["include_in_total"] is True
+            hidden = await client.put(f"/api/v1/accounts/{made.json()['id']}", headers=headers, json={"include_in_total": False})
+            assert hidden.json()["include_in_total"] is False
+            kept = await client.put(f"/api/v1/accounts/{made.json()['id']}", headers=headers, json={"include_in_total": None, "name": "Vault 2"})
+            assert kept.status_code == 200 and kept.json()["include_in_total"] is False
 
             # настройки интерфейса
             assert (await client.get("/api/v1/user-items/preferences", headers=headers)).json() == {}
@@ -113,3 +119,27 @@ def test_security_search_ranking_and_merge(monkeypatch):
     result = asyncio.run(ss.search_securities("sber"))
     assert [item["symbol"] for item in result] == ["SBER", "SBERP", "SBRCY"]
     assert asyncio.run(ss.search_securities("  ")) == []
+
+
+def test_bond_universe_risk_levels(monkeypatch):
+    from app.services import bond_screener as bs
+
+    def row(secid, kind, ytm, level=1, ctype="fixed"):
+        return {"secid": secid, "name": secid, "kind": kind, "list_level": level, "coupon_type": ctype, "ytm": ytm, "volume_today": 1000.0}
+
+    async def fake_board(client, board):
+        if board == "TQOB":
+            return [row("OFZ1", "ofz", 15.0), row("OFZ2", "ofz", 16.0), row("OFZ3", "ofz", 17.0)]
+        return [
+            row("CORP1", "corp", 19.0),
+            row("CORP2", "corp", 19.0, level=3),
+            row("CORP3", "corp", 30.0),
+            row("JUNK", "corp", 80.0, level=3),
+            {**row("DEAD", "corp", 18.0), "volume_today": 0.0},
+        ]
+
+    monkeypatch.setattr(bs, "_board", fake_board)
+    bs._cache.update(at=0.0, rows=[])
+    risk = {r["secid"]: r["risk"] for r in asyncio.run(bs.get_bond_universe())["bonds"]}
+    assert risk == {"OFZ1": "safe", "OFZ2": "safe", "OFZ3": "safe", "CORP1": "moderate", "CORP2": "high", "CORP3": "high"}
+

@@ -55,7 +55,8 @@
     "create": "Create",
     "search_placeholder": "Search or add fresh...",
     "analytics": "Analytics",
-    "thousands_short": "K"
+    "thousands_short": "K",
+    "bonds": "Bonds"
   },
   "auth": {
     "login_title": "Welcome back",
@@ -942,7 +943,8 @@
     "result_30": "30-day result",
     "composition": "Composition and chart",
     "profit_title": "Profit",
-    "interest_month": "Interest per month (at the rate)"
+    "interest_month": "Interest per month (at the rate)",
+    "not_in_total": "not in total"
   },
   "settings": {
     "description": "Appearance, language, currency, categories and tags",
@@ -1532,7 +1534,11 @@
     "trade_tax_est": "Tax on profit (estimate)",
     "trade_from_account": "Charged to account (at rate)",
     "trade_to_account": "Credited to account (at rate)",
-    "pos_charge_on": "The purchase cost will be taken from the account's free cash"
+    "pos_charge_on": "The purchase cost will be taken from the account's free cash",
+    "acc_in_total": "Include in total balance",
+    "acc_in_total_hint": "Turn off for someone else's or temporary money",
+    "goal_remind": "Remind me to contribute",
+    "goal_remind_hint": "Once a month, on payday"
   },
   "notifications": {
     "limit_over": "Limit «{{category}}» exceeded",
@@ -1553,7 +1559,13 @@
     "read_all": "Mark all read",
     "clear": "Clear",
     "empty": "All quiet",
-    "empty_text": "Limit overruns, payments and goal deadlines will show up here."
+    "empty_text": "Limit overruns, payments and goal deadlines will show up here.",
+    "goal_remind": "Time to top up “{{name}}”",
+    "goal_remind_text": "Put aside {{amount}} this month to stay on track",
+    "goal_remind_free": "Monthly contribution on payday",
+    "price_below": "{{symbol}}: price below {{price}}",
+    "price_above": "{{symbol}}: price above {{price}}",
+    "price_now": "Now {{price}}"
   },
   "landing": {
     "nav": "Page sections",
@@ -1728,6 +1740,344 @@
       "6m": "6M",
       "1y": "1Y",
       "5y": "5Y"
-    }
+    },
+    "watch": "Watch price",
+    "watching": "Watching",
+    "alerts": "My alerts",
+    "alerts_empty": "Set a price and we'll notify you when the security reaches it.",
+    "alert_bad": "Enter a price above zero",
+    "alert_max": "No more than 10 alerts per security",
+    "alert_below": "Price below {{v}}",
+    "alert_above": "Price above {{v}}",
+    "alert_hit": "triggered",
+    "alert_remove": "Remove alert",
+    "alert_kind": "Condition",
+    "alert_kind_below": "Below",
+    "alert_kind_above": "Above",
+    "alert_price": "Alert price",
+    "alert_note": "Alert comment",
+    "alert_note_ph": "Why: buy more, take profit…",
+    "alert_add": "Add"
+  },
+  "bondsGuide": {
+    "strategies": {
+      "ladder": {
+        "name": "Ladder",
+        "en": "Ladder",
+        "short": "Equal parts maturing every year",
+        "idea": "Money is split into equal parts that mature in different years — for example in 1, 2, 3, 4 and 5 years.",
+        "steps": [
+          "Pick a horizon and split the amount into equal parts, one per year.",
+          "Buy an issue maturing in its own year for each part.",
+          "When a rung matures, reinvest it in a new, longest rung."
+        ],
+        "fit": "you want steady income and don't want to guess rates.",
+        "pros": [
+          "Steady cash flow",
+          "Part of the money always returns soon",
+          "An average rate without timing the market"
+        ],
+        "cons": [
+          "Lower yield than the longest issues",
+          "Needs reinvesting every year"
+        ]
+      },
+      "barbell": {
+        "name": "Barbell",
+        "en": "Barbell",
+        "short": "Short and long issues, nothing in between",
+        "idea": "Half goes into short issues up to 1–1.5 years, half into long ones. Middle maturities are skipped.",
+        "steps": [
+          "Keep the short part for liquidity and quick moves to new rates.",
+          "Lock in a high yield for years with the long part.",
+          "Restore the 50 / 50 split every six months."
+        ],
+        "fit": "you expect rates to fall but want cash at hand.",
+        "pros": [
+          "Flexibility and liquidity",
+          "The long part gains when rates fall"
+        ],
+        "cons": [
+          "The long part loses noticeably when rates rise",
+          "Needs rebalancing"
+        ]
+      },
+      "bullet": {
+        "name": "Bullet",
+        "en": "Bullet",
+        "short": "All maturities around one date",
+        "idea": "All bonds mature around the same date — when you will need the money.",
+        "steps": [
+          "Set the target date: a flat, tuition, a large purchase.",
+          "Buy 2–3 issues maturing close to that date.",
+          "Spend the coupons or reinvest them in the same issues."
+        ],
+        "fit": "you need the money by a specific date.",
+        "pros": [
+          "The amount at the date is known in advance",
+          "No need to sell on the market"
+        ],
+        "cons": [
+          "Little flexibility before maturity",
+          "Coupons need somewhere to go"
+        ]
+      },
+      "yield": {
+        "name": "Max yield",
+        "en": "Yield-max",
+        "short": "Highest YTM within your risk",
+        "idea": "Picks the issues with the highest yield to maturity within the chosen risk level.",
+        "steps": [
+          "Set the acceptable issuer risk level.",
+          "Sort issues by yield to maturity (YTM).",
+          "Cap each issue, for example at 25%."
+        ],
+        "fit": "you accept risk for income and follow the issuers.",
+        "pros": [
+          "Highest expected income",
+          "Easy to build"
+        ],
+        "cons": [
+          "Higher default risk",
+          "A very high yield often signals issuer trouble"
+        ]
+      },
+      "protect": {
+        "name": "Rate protection",
+        "en": "Floaters & linkers",
+        "short": "Floaters and linkers",
+        "idea": "Floaters, whose coupon follows the key rate, and linkers, whose face value grows with inflation.",
+        "steps": [
+          "Take floaters if you expect rates to rise or stay high longer.",
+          "Take linkers if you fear inflation speeding up.",
+          "Hold them as a stabiliser next to regular bonds."
+        ],
+        "fit": "you worry about rising rates or inflation.",
+        "pros": [
+          "Price barely moves when rates change",
+          "Protects real purchasing power"
+        ],
+        "cons": [
+          "The coupon is not known in advance",
+          "Income falls when rates drop"
+        ]
+      }
+    },
+    "goals": {
+      "income": {
+        "label": "Regular income",
+        "why": "Equal rungs give a steady coupon stream and return part of the money every year."
+      },
+      "date": {
+        "label": "Money by a set date",
+        "why": "Maturities line up with your date, so you won't need to sell on the market."
+      },
+      "flex": {
+        "label": "Flexibility as rates fall",
+        "why": "The short part keeps you liquid, the long part locks in yield before rates drop."
+      },
+      "max": {
+        "label": "Maximum income",
+        "why": "The highest yield to maturity — in exchange for higher issuer risk."
+      },
+      "safe": {
+        "label": "Protection from rising rates",
+        "why": "Floaters and linkers barely lose value when rates or inflation go up."
+      }
+    },
+    "criteria": [
+      "Yield",
+      "Rising-rate protection",
+      "Even payouts",
+      "Liquidity",
+      "Simplicity"
+    ],
+    "levels": [
+      "weak",
+      "medium",
+      "strong"
+    ],
+    "terms": [
+      [
+        "Yield to maturity (YTM)",
+        "Annual return if you buy now and hold to maturity, reinvesting coupons. The key number for comparing issues."
+      ],
+      [
+        "Coupon",
+        "A regular interest payment, as % of face value. It can be fixed, floating or inflation-linked."
+      ],
+      [
+        "Accrued interest (ACI)",
+        "The part of the coupon earned since the last payment. The buyer pays it to the seller and then receives the full coupon."
+      ],
+      [
+        "Duration",
+        "The average time to get your money back, in years. Shows how much the price falls when rates rise: duration 3 ≈ −3% per +1 pp."
+      ],
+      [
+        "Listing level",
+        "The exchange's requirements for the issuer: level one is the strictest. We use it instead of a credit rating, which public data lacks."
+      ],
+      [
+        "Floater",
+        "A bond with a floating coupon tied to the key rate or RUONIA."
+      ],
+      [
+        "Linker",
+        "A bond whose face value is indexed to inflation."
+      ],
+      [
+        "Put / call offer",
+        "A date when the issuer may buy back the bond or reset the coupon. Yield is often quoted to the offer, not to maturity."
+      ],
+      [
+        "Amortisation",
+        "Face value is repaid in parts. Coupons shrink over time because they accrue on the remainder."
+      ],
+      [
+        "High-yield bonds",
+        "Bonds of small issuers. Higher yield, but higher default risk too."
+      ]
+    ]
+  },
+  "bonds": {
+    "after_tax": " after tax",
+    "amount": "Amount to invest",
+    "basket_title": "{{s}} for {{h}}",
+    "buy_hint": "Buy straight from a row — the trade dialog opens",
+    "calendar": "Coupons over 12 months",
+    "calendar_note": "{{total}} a year{{tax}}, payouts in {{n}} of 12 months. Floaters use the current coupon.",
+    "chooser": "Which strategy to choose",
+    "col": {
+      "bond": "Bond",
+      "coupon": "Coupon",
+      "maturity": "Maturity",
+      "price": "Price",
+      "qty": "Qty",
+      "sum": "Amount"
+    },
+    "compare": "Compare all strategies",
+    "comparison": "Comparison",
+    "comparison_note": "Three dots — a strength, one — a weakness. Relative scores, assuming the same issuer risk.",
+    "composition": "Basket",
+    "cons": "Cons",
+    "count": "issues: {{n}} · {{sum}}",
+    "coupon_type": "Coupon type",
+    "ctype": {
+      "fixed": "fixed",
+      "floater": "floater",
+      "linker": "linker"
+    },
+    "ctype_opt": {
+      "any": "Any",
+      "fixed": "Fixed",
+      "floater": "Floater",
+      "linker": "Linker"
+    },
+    "disclaimer": "Prices and yields — Moscow Exchange{{time}}. Open data has no credit ratings: risk is estimated from issuer type, listing level and spread to OFZ. The basket is an example calculation, not personal investment advice. Check the issuer, puts and amortization before buying.",
+    "empty_text": "Raise the risk level, drop the coupon or frequency filter, or extend the horizon.",
+    "empty_title": "Nothing matches these settings",
+    "failed": "Couldn't load bonds from Moscow Exchange. Try reloading the page later.",
+    "fit_if": "Fits if",
+    "fits": "Fits",
+    "freq": "Payment frequency",
+    "freq_opt": {
+      "any": "Any",
+      "m": "Monthly",
+      "q": "Quarterly or more often"
+    },
+    "glossary": "Glossary",
+    "glossary_title": "Terms you'll meet when picking bonds",
+    "goal": "Goal",
+    "guide_disclaimer": "Reference material, not personal investment advice. Bonds can lose value and issuers can default.",
+    "horizon": "Investment horizon",
+    "how": "How strategies work",
+    "how_works": "How it works",
+    "in_years": "in {{n}}",
+    "kpi": {
+      "aci": "Accrued interest paid",
+      "aci_note": "comes back with the next coupons",
+      "before_tax": "before tax {{v}}",
+      "coupons": "Coupons per year",
+      "coupons_net": "Coupons per year after tax",
+      "dur_high": "high rate sensitivity",
+      "dur_low": "low rate sensitivity",
+      "dur_mid": "medium sensitivity",
+      "duration": "Duration",
+      "left": "Left in the account",
+      "left_note": "after rounding to whole bonds",
+      "no_tax": "before tax",
+      "pay_months": "payouts in {{n}} of 12 months",
+      "per_month": "Average per month",
+      "ytm": "Yield to maturity",
+      "ytm_note": "average, weighted by amount"
+    },
+    "level": "listing level {{n}}",
+    "loading": "Loading bonds from Moscow Exchange…",
+    "maturities": "When the money comes back: face value repaid by year",
+    "mln": "M",
+    "note": {
+      "barbell": "Half goes into short issues up to 1.5 years, half into the longest ones within the horizon.",
+      "barbell_miss": "Only one side of the barbell was found — loosen the filters or extend the horizon.",
+      "bullet": "Issues mature near the end of the horizon — the money comes back in one sum in {{h}}.",
+      "bullet_fallback": "No issues maturing around {{h}} — the longest available ones were taken.",
+      "ladder": "The money is split into equal rungs maturing in different years — part of it comes back every year.",
+      "ladder_miss": "No suitable issue for {{miss}} of {{total}} rungs — the amount is spread over the rest.",
+      "offer": "For issues with a put date the term runs to the put date.",
+      "protect": "Floaters and linkers: the coupon follows the rate or the face value grows with inflation, so the price moves less.",
+      "protect_ctype": "The coupon type filter doesn't apply to this strategy.",
+      "protect_long": "Some issues mature after the horizon — they would have to be sold on the exchange at market price.",
+      "risk_high": "The basket includes high-yield issues: check the issuer before buying.",
+      "risk_safe": "OFZ only — minimal default risk.",
+      "too_small": "The amount isn't enough for a single lot — increase it or choose another strategy.",
+      "yield": "The issues with the highest yield to maturity within the chosen risk were taken."
+    },
+    "offer": "put date",
+    "ofz": "OFZ",
+    "ofz_mono": "O",
+    "params": "Parameters",
+    "pick": "Pick bonds",
+    "pros": "Pros",
+    "risk": "Risk level",
+    "risk_opt": {
+      "agr": {
+        "label": "High yield",
+        "note": "Including high-yield bonds, excluding defaults"
+      },
+      "bal": {
+        "label": "Moderate",
+        "note": "OFZ and large level-1 listed issuers"
+      },
+      "safe": {
+        "label": "Safe",
+        "note": "OFZ only"
+      }
+    },
+    "risk_short": {
+      "high": "high yield",
+      "moderate": "moderate",
+      "safe": "safe"
+    },
+    "strategies_crumb": "Strategies",
+    "strategies_subtitle": "Each method in brief: how it works, who it suits and what you risk. Pick a goal and we'll suggest a strategy.",
+    "strategies_title": "Bond buying strategies",
+    "strategy": "Strategy",
+    "strategy_hint": "The strategy decides how the money is spread across maturities",
+    "subtitle": "Set the amount, horizon and risk, pick a strategy — we'll show a matching basket, its yield and payout schedule.",
+    "sum_note": "Amount = quantity × (price + accrued interest). Left after rounding to whole bonds: {{v}}.",
+    "summary": "Basket summary",
+    "tax": "Account for {{p}}% income tax",
+    "tax_note": "Coupon income after tax",
+    "ths": "K",
+    "title": "Bond picker",
+    "what_matters": "What matters most to you?",
+    "why": "Why this basket",
+    "years": "{{count}} yr",
+    "years_one": "{{count}} yr",
+    "years_other": "{{count}} yrs",
+    "your_choice": "Your pick",
+    "yr_short": "yr",
+    "per_year_one": "once a year",
+    "per_year_other": "{{count}} times a year"
   }
 }

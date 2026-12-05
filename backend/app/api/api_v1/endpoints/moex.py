@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from app.services.logos import get_logo
 from app.services.market_prices import get_bond_info, get_history, get_quotes, get_us_dividends
 from app.services.moex_dividends import get_dividends
+from app.services.bond_screener import get_bond_universe
 from app.services.security_search import search_securities
 
 router = APIRouter()
@@ -159,3 +160,9 @@ async def read_history(
         hint = bits[1].strip().lower() if len(bits) > 1 else "global"
         items.append((bits[0], hint if hint in ("moex", "global", "crypto") else "global"))
     return HistoryResponse(history=await get_history(items, days))
+
+
+@router.get("/bonds")
+async def read_bonds() -> dict:
+    """Рублёвые облигации МосБиржи для подбора: цена, доходность, купоны, оценка риска (без данных пользователя)."""
+    return await get_bond_universe()

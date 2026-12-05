@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Numeric, ForeignKey, DateTime
+from sqlalchemy import Boolean, Column, Integer, String, Numeric, ForeignKey, DateTime, true
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 from app.db.base_class import Base
@@ -13,6 +13,7 @@ class Account(Base):
     currency = Column(String, default="USD", nullable=False)
     provider = Column(String, nullable=True)  # банк или брокер
     interest_rate = Column(Numeric, nullable=True)  # ставка по накопительному счёту, % годовых
+    include_in_total = Column(Boolean, nullable=False, default=True, server_default=true())  # учитывать в общем капитале
     
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     user = relationship("User", back_populates="accounts")

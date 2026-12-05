@@ -83,7 +83,7 @@ async def list_items(db: AsyncSession = Depends(get_db), user: User = Depends(ge
     return result
 
 
-PREFERENCE_KEYS = {"plutus-tax-settings", "plutus-category-kinds", "plutus-mandatory-categories", "plutus-limit-toggles", "plutus-notifications", "plutus-ui", "plutus-broker-settings", "plutus-security-notes"}
+PREFERENCE_KEYS = {"plutus-tax-settings", "plutus-category-kinds", "plutus-mandatory-categories", "plutus-limit-toggles", "plutus-notifications", "plutus-ui", "plutus-broker-settings", "plutus-security-notes", "plutus-price-alerts"}
 
 
 @router.get("/preferences")

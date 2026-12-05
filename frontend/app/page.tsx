@@ -20,7 +20,7 @@ import { CapitalChart } from "@/components/dashboard/capital-chart";
 import { AddTransactionDialog } from "@/components/transactions/add-transaction-dialog";
 import { useStore } from "@/lib/store";
 import { cn, convertCurrency } from "@/lib/utils";
-import { capitalBreakdown, capitalSeries, earliestTransactionDate } from "@/lib/capital";
+import { capitalBreakdown, capitalSeries, countsInTotal, earliestTransactionDate } from "@/lib/capital";
 import { limitDetail, limitTransactions, periodWindow } from "@/lib/limit-detail";
 import { categoryEmoji, fmtMoney, goalColor, hashColor, MINUS, signedMoney, withAlpha } from "@/lib/plutus-format";
 import type { Transaction } from "@/types";
@@ -57,13 +57,14 @@ export default function OverviewPage() {
   const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
   // ---------- capital ----------
-  const { value: positionsValue, valueAt } = useLivePortfolioValue();
+  const { capitalValue: positionsValue, valueAt } = useLivePortfolioValue();
+  const counted = useMemo(() => accounts.filter(countsInTotal), [accounts]);
   const breakdown = useMemo(() => capitalBreakdown(accounts, defaultCurrency, positionsValue), [accounts, defaultCurrency, positionsValue]);
   const histStart = useMemo(() => earliestTransactionDate(transactions) || subDays(startOfDay(now), 30), [transactions, now]);
 
   const monthSeries = useMemo(
-    () => capitalSeries(accounts, transactions, defaultCurrency, subDays(startOfDay(now), 30), now, valueAt),
-    [accounts, transactions, defaultCurrency, now, valueAt]
+    () => capitalSeries(counted, transactions, defaultCurrency, subDays(startOfDay(now), 30), now, valueAt),
+    [counted, transactions, defaultCurrency, now, valueAt]
   );
   const monthBase = monthSeries[0]?.value ?? breakdown.total;
   const monthChange = breakdown.total - monthBase;
@@ -91,11 +92,11 @@ export default function OverviewPage() {
   const effStart = wanted.getTime() < histStart.getTime() ? histStart : wanted;
   const truncated = (!!chartRange?.from || (per !== "7D" && per !== "30D")) && wanted.getTime() < histStart.getTime();
   const points = useMemo(
-    () => capitalSeries(accounts, transactions, defaultCurrency, effStart, chartEnd, valueAt),
-    [accounts, transactions, defaultCurrency, effStart, chartEnd, valueAt]
+    () => capitalSeries(counted, transactions, defaultCurrency, effStart, chartEnd, valueAt),
+    [counted, transactions, defaultCurrency, effStart, chartEnd, valueAt]
   );
 
-  const accountsOf = (type: string) => accounts.filter((a) => a.type === type);
+  const accountsOf = (type: string) => counted.filter((a) => a.type === type);
   const names = (list: { name: string }[]) => (list.length === 1 ? list[0].name : `${list.length} ${t("overview.accounts_word", "счёта")}`);
   const share = (v: number) => (breakdown.total > 0 ? ((v / breakdown.total) * 100).toFixed(1).replace(".", ",") : "0");
   const negCash = accountsOf("cash").find((a) => a.balance < 0);

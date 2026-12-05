@@ -4,10 +4,11 @@ import { useEffect, useState } from "react";
 import { addMonths, format } from "date-fns";
 import { useTranslation } from "react-i18next";
 import { useStore } from "@/lib/store";
+import { usePref } from "@/lib/prefs";
 import { fmtMoney } from "@/lib/plutus-format";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Card, Chip, CURRENCY_SYMBOL, CurBtn, DoneScreen, evalAmount, Fld, fldInput, fldInputBig, GhostBtn, Lbl, ModalActions, parseRuDate, PrimaryBtn, Suffix } from "@/components/ui/modal-kit";
+import { Card, Chip, CURRENCY_SYMBOL, CurBtn, DoneScreen, evalAmount, Fld, fldInput, fldInputBig, GhostBtn, Lbl, ModalActions, parseRuDate, PrimaryBtn, Suffix, SwitchRow } from "@/components/ui/modal-kit";
 import type { Currency, Goal } from "@/types";
 
 const CURRENCIES: Currency[] = ["USD", "EUR", "GBP", "RUB"];
@@ -36,6 +37,8 @@ export function GoalDialog({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [ui, updateUi] = usePref<{ goalReminders?: Record<string, boolean> }>("plutus-ui", {});
+  const [remind, setRemind] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -46,6 +49,7 @@ export function GoalDialog({
     setCurrency(goal?.currency ?? defaultCurrency);
     setDateText(goal?.deadline ? format(new Date(goal.deadline), "dd.MM.yyyy") : "");
     setLinked(goal?.linkedAccountId ? String(goal.linkedAccountId) : "none");
+    setRemind(goal ? !!ui.goalReminders?.[String(goal.id)] : true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, goal, presetName]);
 
@@ -87,9 +91,16 @@ export function GoalDialog({
     };
     setSaving(true);
     setError(null);
+    const saveReminder = (id: number) =>
+      updateUi((prev) => ({ ...prev, goalReminders: { ...(prev.goalReminders || {}), [String(id)]: remind } }));
     try {
-      if (goal) { await updateGoal(goal.id, data); onOpenChange(false); }
-      else { await addGoal(data as Goal); setDone(data.name); }
+      if (goal) { await updateGoal(goal.id, data); saveReminder(goal.id); onOpenChange(false); }
+      else {
+        await addGoal(data as Goal);
+        const created = useStore.getState().goals.filter((g) => g.name === data.name).sort((a, b) => b.id - a.id)[0];
+        if (created) saveReminder(created.id);
+        setDone(data.name);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : t("common.error", "Ошибка"));
     } finally {
@@ -182,6 +193,14 @@ export function GoalDialog({
                 </select>
               </Fld>
             </div>
+
+            <SwitchRow
+              id="goal-remind"
+              title={t("dialogs.goal_remind", "Напоминать о взносе")}
+              sub={t("dialogs.goal_remind_hint", "Раз в месяц, в день зарплаты")}
+              checked={remind}
+              onChange={setRemind}
+            />
 
             <ModalActions>
               <GhostBtn className="min-h-11" onClick={() => onOpenChange(false)}>{t("common.cancel", "Отмена")}</GhostBtn>

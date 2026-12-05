@@ -26,6 +26,9 @@ import { buildReceived, normCur, PAY_LAG_DAYS } from "@/lib/payouts";
 import { convertCurrency, cn } from "@/lib/utils";
 import { fmtMoney, fmtNum, signedMoney, signedPct, MINUS } from "@/lib/plutus-format";
 import { SecurityLogo } from "@/components/portfolio/security-logo";
+import { PriceAlertsCard } from "@/components/portfolio/price-alerts-card";
+import { usePriceAlerts } from "@/lib/price-alerts";
+import { Bell } from "lucide-react";
 import { AddTransactionDialog } from "@/components/transactions/add-transaction-dialog";
 import type { TradePreset } from "@/components/trading/trade-form";
 import type { Currency, Position } from "@/types";
@@ -385,6 +388,13 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
     });
   };
 
+  const [alertsPref] = usePriceAlerts();
+  const watching = (alertsPref.items?.[symbol]?.alerts.length ?? 0) > 0;
+  const goToAlerts = () => {
+    document.getElementById("price-alerts")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (!watching) setTimeout(() => document.getElementById("price-alert-value")?.focus({ preventScroll: true }), 300);
+  };
+
   const [trade, setTrade] = useState<TradePreset | null>(null);
   const tradeClass = (cls === "cash" ? "stock" : cls) as TradePreset["asset_class"];
   const kindLabel = t(`portfolio.groups.${cls}`);
@@ -437,6 +447,17 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
               className="flex h-11 items-center rounded-xl border border-[#2A2E27] px-[18px] font-semibold text-[#C9CEC3] hover:bg-[#1B1E1A] hover:text-[#F1F3EE]"
             >
               {t("portfolio.sell", "Продать")}
+            </button>
+          )}
+          {!isBond && cls !== "cash" && (
+            <button
+              type="button"
+              onClick={goToAlerts}
+              aria-pressed={watching}
+              className={cn("flex h-11 items-center gap-2 rounded-xl border border-[#2A2E27] px-4 font-semibold hover:bg-[#1B1E1A]", watching ? "text-[#C6F24E]" : "text-[#C9CEC3] hover:text-[#F1F3EE]")}
+            >
+              <Bell className="h-4 w-4" strokeWidth={2} fill={watching ? "currentColor" : "none"} aria-hidden="true" />
+              {watching ? t("security.watching", "Следите") : t("security.watch", "Следить за ценой")}
             </button>
           )}
         </div>
@@ -722,6 +743,11 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
             </div>
           ) : (
             <p className="m-0 text-[13px] text-[#8D9388]">{t("security.no_events", "Объявленных событий нет")}</p>
+          )}
+          {!isBond && cls !== "cash" && (
+            <div className="mt-1 border-t border-[#1E211C] pt-4">
+              <PriceAlertsCard symbol={symbol} hint={hint} currency={currency} price={price > 0 ? price : null} />
+            </div>
           )}
           <label className="mt-1 flex flex-col gap-2 text-[13px] font-medium text-[#C9CEC3]">
             {t("security.note", "Заметка: зачем я держу эту бумагу")}
