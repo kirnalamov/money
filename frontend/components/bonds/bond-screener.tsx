@@ -9,20 +9,20 @@ import { BookOpen, ChevronDown, ShoppingCart } from "lucide-react";
 import { useTaxSettings } from "@/components/portfolio/use-payouts";
 import { AddTransactionDialog } from "@/components/transactions/add-transaction-dialog";
 import type { TradePreset } from "@/components/trading/trade-form";
+import { levelName, ModelComparison, ModelSwitch, RiskSlider } from "@/components/bonds/risk-controls";
 import {
   buildBasket,
   fetchBondUniverse,
   HORIZONS,
-  RISK_RULES,
   STRATEGIES,
   type CouponFilter,
   type FreqFilter,
   type MarketBond,
   type Rating,
-  type RiskChoice,
   type Strategy,
   type Universe,
 } from "@/lib/bonds";
+import { assessBasket, buildRiskBasket, currentParams, type ModelId, type RiskLevel } from "@/lib/bond-risk";
 import { fmtMoney, fmtNum } from "@/lib/plutus-format";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +35,6 @@ const card = "rounded-[20px] border border-[#232721] bg-[#151714]";
 const pct = (v: number, d = 1) => `${v.toFixed(d).replace(".", ",")}%`;
 const rub = (v: number) => fmtMoney(v, "RUB", 0);
 
-const RISK_DOT: Record<RiskChoice, string> = { safe: MINT, bal: AMBER, agr: RED };
 const RATING_COLOR: Record<Rating, string> = { SOV: SKY, AAA: MINT, AA: MINT, A: "#C4B5FD", BBB: AMBER, BB: "#FB923C", B: RED };
 const signed = (v: number, d = 1) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(d).replace(".", ",")}`;
 
@@ -85,7 +84,8 @@ export function BondScreener() {
 
   const [amountText, setAmountText] = useState("300 000");
   const [horizon, setHorizon] = useState(3);
-  const [risk, setRisk] = useState<RiskChoice>("bal");
+  const [level, setLevel] = useState<RiskLevel>(3);
+  const [model, setModel] = useState<ModelId>("current");
   const [ctype, setCtype] = useState<CouponFilter>("any");
   const [freq, setFreq] = useState<FreqFilter>("any");
   const [tax, setTax] = useState(true);
@@ -99,10 +99,19 @@ export function BondScreener() {
   const commissionPct = taxSettings.commissionPct ?? 0.05;
   const updatedAt = universe?.updated_at;
 
-  const basket = useMemo(
-    () => (universe ? buildBasket(universe, { amount, horizon, risk, ctype, freq, tax, taxPct, commissionPct, strategy }) : null),
-    [universe, amount, horizon, risk, ctype, freq, tax, taxPct, commissionPct, strategy]
-  );
+  // Обе модели считаются на одних и тех же параметрах: активная управляет подборкой,
+  // вторая нужна для сравнения. Риск обеих подборок оценивается одним расчётом (assessBasket).
+  const models = useMemo(() => {
+    if (!universe) return null;
+    const p = currentParams({ amount, horizon, ctype, freq, tax, taxPct, commissionPct, strategy }, level);
+    const now = new Date();
+    const cur = buildBasket(universe, p, now);
+    const curReport = assessBasket(cur, p, { curve: universe.curve, now });
+    const rb = buildRiskBasket(universe, p, level, now);
+    return { cur, curReport, rb };
+  }, [universe, amount, horizon, level, ctype, freq, tax, taxPct, commissionPct, strategy]);
+  const basket = models ? (model === "risk" ? models.rb : models.cur) : null;
+  const report = models ? (model === "risk" ? models.rb.risk : models.curReport) : null;
 
   const years = (n: number) => t("bonds.years", { count: n, defaultValue: lang === "ru" ? "{{count}} г." : "{{count}} yr" });
   const sName = (id: Strategy) => t(`bondsGuide.strategies.${id}.name`);
@@ -227,13 +236,25 @@ export function BondScreener() {
       })}
     </p>
   );
-  const riskLabel = (r: RiskChoice) => t(`bonds.risk_opt.${r}.label`, { safe: "Надёжный", bal: "Умеренный", agr: "Доходный" }[r]);
-  const riskNote = (r: RiskChoice) =>
-    t(`bonds.risk_opt.${r}.note`, {
-      safe: "Только ОФЗ",
-      bal: "ОФЗ и эмитенты уровня A и выше; корпоративных до {{corp}}%, на эмитента до {{issuer}}%",
-      agr: "До уровня B, без бумаг в дефолте; BB и B до {{low}}%, на эмитента до {{issuer}}%",
-    }[r], { corp: Math.round(RISK_RULES[r].corpMax * 100), issuer: Math.round(RISK_RULES[r].issuerMax * 100), low: Math.round(RISK_RULES[r].lowMax * 100) });
+  const modelSwitch = <ModelSwitch model={model} onChange={setModel} />;
+  const riskSlider = (id: string) => (
+    <RiskSlider id={id} level={level} onChange={setLevel} model={model} levelParams={models?.rb.levelParams ?? null} report={has ? report : null} amount={amount} />
+  );
+  const modelBadge = (
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#2A2E27] px-2 py-0.5 text-[11.5px] font-medium text-[#C9CEC3]">
+      <span className="h-1.5 w-1.5 rounded-full" style={{ background: ACCENT }} aria-hidden="true" />
+      {model === "risk" ? t("bonds.model.risk", "Риск‑модель") : t("bonds.model.current", "Текущая модель")} · {levelName(t, level)}
+    </span>
+  );
+  const comparison = models && models.cur.picks.length + models.rb.picks.length > 0 && (
+    <ModelComparison
+      current={{ basket: models.cur, report: models.curReport }}
+      risk={{ basket: models.rb, report: models.rb.risk }}
+      model={model}
+      level={level}
+      levelParams={models.rb.levelParams}
+    />
+  );
   const extraFilters = [ctype !== "any", freq !== "any"].filter(Boolean).length;
   const mobileKpis = basket && has
     ? [
@@ -314,23 +335,10 @@ export function BondScreener() {
         <div className="mt-1.5 text-right text-xs text-[#8D9388]">{t("bonds.m.years_word", "лет")}</div>
       </section>
 
-      <section aria-label={t("bonds.risk", "Уровень риска")}>
-        <h2 className="m-0 mb-2.5 text-[15px] font-bold">{t("bonds.m.risk", "Риск")}</h2>
-        <div role="group" aria-label={t("bonds.risk", "Уровень риска")} className="flex gap-1 rounded-[14px] border border-[#232721] bg-[#151714] p-1">
-          {(["safe", "bal", "agr"] as RiskChoice[]).map((r) => (
-            <button
-              key={r}
-              type="button"
-              aria-pressed={r === risk}
-              onClick={() => setRisk(r)}
-              className={cn("flex h-10 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[10px] text-[13.5px] font-semibold", r === risk ? "bg-[#2A2F27] text-[#F1F3EE]" : "text-[#A2A89C]")}
-            >
-              <span className="h-2 w-2 flex-none rounded-full" style={{ background: RISK_DOT[r] }} />
-              <span className="truncate">{riskLabel(r)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="mt-1.5 text-[12.5px] text-[#8D9388]">{riskNote(risk)}</div>
+      <section aria-label={t("bonds.risk", "Уровень риска")} className="flex flex-col gap-3">
+        <h2 className="m-0 text-[15px] font-bold">{t("bonds.m.risk", "Риск")}</h2>
+        {modelSwitch}
+        <div className="rounded-[20px] border border-[#232721] bg-[#151714] px-[18px] py-4">{riskSlider("risk-level-m")}</div>
       </section>
 
       <section className="overflow-hidden rounded-[18px] border border-[#232721] bg-[#151714]">
@@ -398,8 +406,9 @@ export function BondScreener() {
       {basket && has && (
         <>
           <section aria-label={t("bonds.summary", "Итог подборки")} className="rounded-[22px] border border-[#2A3122] bg-[linear-gradient(160deg,#1B2114_0%,#151714_60%)] p-[18px]">
-            <div className="flex items-baseline justify-between gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h2 className="m-0 text-[17px] font-bold">{t("bonds.basket_title", "{{s}} на {{h}}", { s: sName(strategy), h: years(horizon) })}</h2>
+              {modelBadge}
               <span className="whitespace-nowrap text-[12.5px] text-[#8D9388]">{t("bonds.m.issues", "{{n}} вып.", { n: basket.picks.length })}</span>
             </div>
             <div className="mt-3.5 grid grid-cols-2 gap-x-3 gap-y-3.5">
@@ -505,6 +514,7 @@ export function BondScreener() {
         </>
       )}
 
+      {comparison}
       {disclaimer}
     </div>
   );
@@ -584,35 +594,8 @@ export function BondScreener() {
             </div>
           </div>
 
-          <div className="flex flex-col gap-2">
-            <span className="text-[13px] font-medium text-[#C9CEC3]">{t("bonds.risk", "Уровень риска")}</span>
-            <div role="group" aria-label={t("bonds.risk", "Уровень риска")} className="flex flex-col gap-1.5">
-              {(["safe", "bal", "agr"] as RiskChoice[]).map((r) => (
-                <button
-                  key={r}
-                  type="button"
-                  aria-pressed={r === risk}
-                  onClick={() => setRisk(r)}
-                  className={cn(
-                    "flex min-h-[52px] items-center gap-3 rounded-xl border px-3.5 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C6F24E]",
-                    r === risk ? "border-[#C6F24E] bg-[#C6F24E]/[0.08]" : "border-[#2A2E27] hover:border-[#3A4036]"
-                  )}
-                >
-                  <span className="h-2.5 w-2.5 flex-none rounded-full" style={{ background: RISK_DOT[r] }} />
-                  <span className="flex flex-col gap-px">
-                    <span className="text-[13.5px] font-semibold">{t(`bonds.risk_opt.${r}.label`, { safe: "Надёжный", bal: "Умеренный", agr: "Доходный" }[r])}</span>
-                    <span className="text-xs text-[#8D9388]">
-                      {t(`bonds.risk_opt.${r}.note`, {
-                        safe: "Только ОФЗ",
-                        bal: "ОФЗ и эмитенты уровня A и выше; корпоративных до {{corp}}%, на эмитента до {{issuer}}%",
-                        agr: "До уровня B, без бумаг в дефолте; BB и B до {{low}}%, на эмитента до {{issuer}}%",
-                      }[r], { corp: Math.round(RISK_RULES[r].corpMax * 100), issuer: Math.round(RISK_RULES[r].issuerMax * 100), low: Math.round(RISK_RULES[r].lowMax * 100) })}
-                    </span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+          {modelSwitch}
+          {riskSlider("risk-level")}
 
           <div className="flex flex-col gap-2">
             <span className="text-[13px] font-medium text-[#C9CEC3]">{t("bonds.coupon_type", "Тип купона")}</span>
@@ -664,7 +647,10 @@ export function BondScreener() {
             <>
               <section aria-label={t("bonds.summary", "Итог подборки")} className={cn(card, "flex flex-col gap-[18px] px-5 py-5 sm:px-6")}>
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                  <h2 className="text-base font-semibold">{t("bonds.basket_title", "{{s}} на {{h}}", { s: sName(strategy), h: years(horizon) })}</h2>
+                  <h2 className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-base font-semibold">
+                    {t("bonds.basket_title", "{{s}} на {{h}}", { s: sName(strategy), h: years(horizon) })}
+                    {modelBadge}
+                  </h2>
                   <span className="text-[13px] text-[#8D9388]">{t("bonds.count", "выпусков: {{n}} · {{sum}}", { n: basket.picks.length, sum: rub(basket.spent) })}</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(150px,1fr))] sm:gap-3">
@@ -830,6 +816,7 @@ export function BondScreener() {
               </div>
             </>
           )}
+          {comparison}
           {disclaimer}
         </div>
       </div>

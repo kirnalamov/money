@@ -194,12 +194,12 @@ export interface Basket {
 
 const DAY = 86400000;
 const YEAR = 365.25 * DAY;
-const MIN_CORP_VOLUME = 300_000; // ₽ оборота за день — чтобы не попадали неликвидные выпуски
-const MIN_TICKET = 10_000; // меньше этой суммы на выпуск дробить подборку нет смысла
-const LGD = 0.75;
+export const MIN_CORP_VOLUME = 300_000; // ₽ оборота за день — чтобы не попадали неликвидные выпуски
+export const MIN_TICKET = 10_000; // меньше этой суммы на выпуск дробить подборку нет смысла
+export const LGD = 0.75;
 /** Risk-aversion multiplier on expected default loss when ranking candidates; a weight, not a probability. */
 export const RISK_AVERSION = 2.0;
-const FALLBACK_CURVE: CurvePoint[] = [{ t: 0.25, y: 15 }, { t: 10, y: 15 }];
+export const FALLBACK_CURVE: CurvePoint[] = [{ t: 0.25, y: 15 }, { t: 10, y: 15 }];
 
 export function yearsTo(iso: string, now = new Date()): number {
   return (new Date(iso).getTime() - now.getTime()) / YEAR;
@@ -475,14 +475,14 @@ export function rankScore(c: { netYield: number; expLoss: number }, riskAversion
   return c.netYield - riskAversion * c.expLoss;
 }
 
-interface Bucket {
+export interface Bucket {
   lo: number;
   hi: number;
   weight: number;
   only?: (c: BondCalc) => boolean;
 }
 
-function buckets(strategy: Strategy, H: number): Bucket[] {
+export function buckets(strategy: Strategy, H: number): Bucket[] {
   const EPS = 0.25;
   if (strategy === "ladder") {
     const edges = H === 1 ? [0.25, 0.5, 0.75, 1] : H === 2 ? [0.5, 1, 1.5, 2] : Array.from({ length: H }, (_, i) => i + 1);
@@ -505,7 +505,7 @@ function buckets(strategy: Strategy, H: number): Bucket[] {
   return [{ lo: 0.08, hi: H + EPS, weight: 1 }];
 }
 
-const LOW: Rating[] = ["BB", "B"];
+export const LOW: Rating[] = ["BB", "B"];
 
 export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = new Date()): Basket {
   const u: Universe = Array.isArray(universe) ? { bonds: universe } : universe;
@@ -514,7 +514,6 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
   const notes: Note[] = [];
   const H = p.horizon;
   const rules = RISK_RULES[p.risk];
-  const tau = p.tax ? p.taxPct / 100 : 0;
 
   const freqOk = (b: MarketBond) => p.freq === "any" || (p.freq === "m" ? b.freq >= 12 : b.freq >= 4);
   const ratingOf = (b: MarketBond): Rating => b.rating ?? (b.kind === "ofz" ? "SOV" : b.risk === "high" ? "BB" : "A");
@@ -598,7 +597,57 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
     if (longest.length) notes.push({ key: "bullet_fallback", vars: { h: H }, tone: "warn" });
   }
 
-  // покупка целыми лотами, остаток докупаем в лучшие по оценке rankScore выпуски (не более +30% к целевой доле)
+  return finalizeBasket({ p, now, curve, lgd, ratingOf, notes, chosen, bucketCount: bs.length, miss }, {
+    score: (pk) => rankScore(pk),
+    riskNotes: (mix, maxIssuer) => {
+      const out: Note[] = [];
+      if (p.risk === "safe") out.push({ key: "risk_safe" });
+      else {
+        out.push({ key: "caps", vars: { issuer: Math.round(rules.issuerMax * 100), corp: Math.round(rules.corpMax * 100) } });
+        out.push({ key: "ranking", vars: { k: RISK_AVERSION } });
+      }
+      const lowShare = (mix.get("BB") ?? 0) + (mix.get("B") ?? 0);
+      if (lowShare > 0) out.push({ key: "risk_high", vars: { share: Math.round(lowShare * 100) }, tone: "warn" });
+      if (maxIssuer && maxIssuer.share > rules.issuerMax * 1.35) out.push({ key: "concentrated", vars: { name: maxIssuer.name, share: Math.round(maxIssuer.share * 100) }, tone: "warn" });
+      return out;
+    },
+  });
+}
+
+/** Общее для моделей: что выбрано в подборку и с какими целевыми долями. */
+export interface Selection {
+  p: Params;
+  now: Date;
+  curve: CurvePoint[];
+  lgd: number;
+  ratingOf: (b: MarketBond) => Rating;
+  /** пояснения, накопленные при отборе (идут после пояснения к стратегии) */
+  notes: Note[];
+  chosen: { c: BondCalc; w: number }[];
+  bucketCount: number;
+  miss: number;
+}
+
+export interface FinalizeOptions {
+  /** оценка для докупки остатка целыми лотами (больше — лучше) */
+  score: (pk: Pick) => number;
+  /** дополнительное условие докупки ещё одного лота выпуска (лимиты модели) */
+  canTopUp?: (pk: Pick, addCost: number, picks: Pick[]) => boolean;
+  /** пояснения модели о риске, в том месте списка, где их ждёт интерфейс */
+  riskNotes: (mix: Map<Rating, number>, maxIssuer: { name: string; share: number } | null) => Note[];
+}
+
+/**
+ * Целые лоты, налог по всей подборке, итоговые показатели, календарь, сценарии и пояснения.
+ * Одинаково для текущей модели и риск-модели — модели различаются только отбором.
+ */
+export function finalizeBasket(sel: Selection, opts: FinalizeOptions): Basket {
+  const { p, now, curve, lgd, ratingOf, notes, chosen } = sel;
+  const H = p.horizon;
+  const tau = p.tax ? p.taxPct / 100 : 0;
+  const bs = { length: sel.bucketCount };
+  const miss = sel.miss;
+  // покупка целыми лотами, остаток докупаем в лучшие по оценке выпуски (не более +30% к целевой доле)
   const picks: Pick[] = chosen.map(({ c, w }) => {
     const lot = Math.max(1, c.b.lot_size || 1);
     const qty = c.unitCost > 0 ? Math.floor((p.amount * w) / (c.unitCost * lot)) * lot : 0;
@@ -607,10 +656,10 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
   let leftover = p.amount - picks.reduce((s, pk) => s + pk.cost, 0);
   for (let guard = 0; guard < 500; guard++) {
     const add = [...picks]
-      .sort((a, c) => rankScore(c) - rankScore(a))
+      .sort((a, c) => opts.score(c) - opts.score(a))
       .find((pk) => {
         const lot = Math.max(1, pk.bond.lot_size || 1);
-        return pk.unitCost * lot <= leftover && pk.cost + pk.unitCost * lot <= p.amount * pk.weight * 1.3;
+        return pk.unitCost * lot <= leftover && pk.cost + pk.unitCost * lot <= p.amount * pk.weight * 1.3 && (!opts.canTopUp || opts.canTopUp(pk, pk.unitCost * lot, picks));
       });
     if (!add) break;
     const lot = Math.max(1, add.bond.lot_size || 1);
@@ -732,14 +781,7 @@ export function buildBasket(universe: MarketBond[] | Universe, p: Params, now = 
     if (live.some((pk) => pk.years > H + 0.25)) notes.push({ key: "protect_long" });
     if (p.ctype !== "any") notes.push({ key: "protect_ctype" });
   }
-  if (p.risk === "safe") notes.push({ key: "risk_safe" });
-  else {
-    notes.push({ key: "caps", vars: { issuer: Math.round(rules.issuerMax * 100), corp: Math.round(rules.corpMax * 100) } });
-    notes.push({ key: "ranking", vars: { k: RISK_AVERSION } });
-  }
-  const lowShare = (mix.get("BB") ?? 0) + (mix.get("B") ?? 0);
-  if (lowShare > 0) notes.push({ key: "risk_high", vars: { share: Math.round(lowShare * 100) }, tone: "warn" });
-  if (maxIssuer && maxIssuer.share > rules.issuerMax * 1.35) notes.push({ key: "concentrated", vars: { name: maxIssuer.name, share: Math.round(maxIssuer.share * 100) }, tone: "warn" });
+  notes.push(...opts.riskNotes(mix, maxIssuer));
   const puts = live.filter((pk) => pk.bond.offer_date && pk.bond.offer_kind !== "call").length;
   const calls = live.filter((pk) => pk.bond.offer_date && pk.bond.offer_kind === "call").length;
   if (puts) notes.push({ key: "offer_put", vars: { count: puts } });
