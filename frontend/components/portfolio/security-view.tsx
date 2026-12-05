@@ -180,11 +180,11 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
     const hi = Math.max(...withAvg) * 1.02;
     const py = (v: number) => 100 - ((v - lo) / (hi - lo || 1)) * 100;
     const pts = rows.map((r, i) => `${((i / (rows.length - 1)) * 100).toFixed(2)},${py(r.v).toFixed(2)}`).join(" ");
-    const change = (vals[vals.length - 1] / vals[0] - 1) * 100;
+    const change = ((price || vals[vals.length - 1]) / vals[0] - 1) * 100;
     const ticks = [0, 1, 2, 3].map((k) => { const v = lo + ((hi - lo) * k) / 3; return { top: py(v), label: v >= 1000 ? fmtNum(v, 0) : fmtNum(v, v >= 10 ? 0 : 2) }; });
     return { pts, change, ticks, avgTop: qty > 0 && avg > 0 ? py(avg) : null, x0: rows[0].date, x1: rows[rows.length - 1].date, first: vals[0], last: vals[vals.length - 1] };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows.length, rows[0]?.date, rows[rows.length - 1]?.v, avg, qty]);
+  }, [rows.length, rows[0]?.date, rows[rows.length - 1]?.v, avg, qty, price]);
 
   const wLo = year.length ? Math.min(...year, price || Infinity) : 0;
   const wHi = year.length ? Math.max(...year, price) : 0;
@@ -264,9 +264,9 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
         {
           title: t("security.m.dynamics", "Динамика"),
           items: [
-            { k: t("security.m.chg_1m", "За месяц"), h: "", v: signedOrDash(chg(30)) },
-            { k: t("security.m.chg_6m", "За полгода"), h: "", v: signedOrDash(chg(182)) },
-            { k: t("security.m.chg_1y", "За год"), h: "", v: signedOrDash(chg(364)) },
+            { k: t("security.m.chg_1m", "За месяц"), h: "", v: signedOrDash(chg(RANGE_DAYS["1m"])) },
+            { k: t("security.m.chg_6m", "За полгода"), h: "", v: signedOrDash(chg(RANGE_DAYS["6m"])) },
+            { k: t("security.m.chg_1y", "За год"), h: "", v: signedOrDash(chg(RANGE_DAYS["1y"])) },
           ],
         },
         {
@@ -567,7 +567,7 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
                   {divYears.map((d) => (
                     <div key={d.y} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
                       <span className="whitespace-nowrap text-[11px] text-[#C9CEC3]">{d.sum ? fmtNum(d.sum, d.sum >= 100 ? 0 : 2).replace(",00", "") : "—"}</span>
-                      <div className="w-full max-w-9 rounded-[5px_5px_2px_2px]" style={{ height: `${(d.sum / divMax) * 78}%`, minHeight: 2, background: d.future ? "#4A5043" : ACCENT }} />
+                      <div className="w-full max-w-9 rounded-[5px_5px_2px_2px]" style={{ height: `${(d.sum / divMax) * 78}%`, minHeight: 2, background: !d.sum ? "#232721" : d.future ? "#4A5043" : ACCENT }} />
                     </div>
                   ))}
                 </div>
