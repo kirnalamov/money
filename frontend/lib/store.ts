@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { Account, Transaction, Currency, LimitRule, Position, Goal, RecurringExpense, Category, Tag } from '@/types';
+import { Account, Transaction, Currency, LimitRule, Position, Goal, RecurringExpense, Category, Tag, Trade } from '@/types';
 import { getAccounts, createAccount, updateAccount as updateAccountApi, deleteAccount as deleteAccountApi } from './api/accounts';
 import { getTransactions, createTransaction, updateTransaction as updateTransactionApi, deleteTransaction as deleteTransactionApi } from './api/transactions';
 
@@ -57,6 +57,8 @@ interface AppState {
   updatePosition: (symbol: string, accountId: number, position: Partial<Position>) => Promise<void>;
   deletePosition: (symbol: string, accountId: number) => Promise<void>;
   seedDemoPositions: () => void;
+  trades: Trade[];
+  addTrade: (trade: Trade) => Promise<void>;
   goals: Goal[];
   addGoal: (goal: Omit<Goal, 'id'>) => Promise<void>;
   updateGoal: (id: number, goal: Partial<Goal>) => Promise<void>;
@@ -85,6 +87,7 @@ export const useStore = create<AppState>()(
       tags: [],
       limits: initialLimits,
       positions: initialPositions,
+      trades: [],
       goals: initialGoals,
       recurringExpenses: initialRecurringExpenses,
       defaultCurrency: 'USD',
@@ -148,6 +151,7 @@ export const useStore = create<AppState>()(
               positions: validPositions,
               limits: userItems.limits,
               recurringExpenses: userItems.recurringExpenses,
+              trades: userItems.trades ?? [],
               isLoading: false,
               dataReady: true,
               dataError: anySourceFailed ? 'common.data_load_failed' : null,
@@ -241,6 +245,7 @@ export const useStore = create<AppState>()(
         return { positions: [...state.positions, position] };
       }); },
       updatePosition: async (symbol, accountId, updates) => { const item = get().positions.find(p => p.symbol === symbol && p.accountId === accountId); if (!item) return; const updated = { ...item, ...updates, symbol, accountId }; await saveUserItem('positions', `${accountId}:${symbol}`, updated); set((state) => ({ positions: state.positions.map(p => p.symbol === symbol && p.accountId === accountId ? updated : p) })); },
+      addTrade: async (trade: Trade) => { await saveUserItem('trades', trade.id, trade); set((state) => ({ trades: [...state.trades.filter((t) => t.id !== trade.id), trade] })); },
       deletePosition: async (symbol, accountId) => { await deleteUserItem('positions', `${accountId}:${symbol}`); set((state) => ({ positions: state.positions.filter(p => !(p.symbol === symbol && p.accountId === accountId)) })); },
       seedDemoPositions: () => set((state) => {
         if (state.positions.length > 0) return state;
@@ -474,6 +479,7 @@ export const useStore = create<AppState>()(
         tags: [],
         limits: initialLimits,
         positions: initialPositions,
+        trades: [],
         goals: initialGoals,
         recurringExpenses: initialRecurringExpenses,
         exchangeRatesUpdatedAt: null,

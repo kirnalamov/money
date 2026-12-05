@@ -22,7 +22,7 @@ import { ru, enUS } from "date-fns/locale";
 import { Calendar } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { cn, convertCurrency } from "@/lib/utils";
-import { capitalBreakdown, capitalSeries, earliestTransactionDate } from "@/lib/capital";
+import { capitalBreakdown, capitalSeries, countsInTotal, earliestTransactionDate } from "@/lib/capital";
 import { CapitalChart } from "@/components/dashboard/capital-chart";
 import {
   categoryEmoji,
@@ -112,14 +112,15 @@ export function AnalyticsView() {
   );
 
   // ---------- capital tab ----------
-  const { value: positionsValue, valueAt } = useLivePortfolioValue();
+  const { capitalValue: positionsValue, valueAt } = useLivePortfolioValue();
+  const counted = useMemo(() => accounts.filter(countsInTotal), [accounts]);
   const breakdown = useMemo(() => capitalBreakdown(accounts, defaultCurrency, positionsValue), [accounts, defaultCurrency, positionsValue]);
   const histStart = useMemo(() => earliestTransactionDate(transactions) || subDays(today, 30), [transactions, today]);
   const effStart = rangeStart.getTime() < histStart.getTime() ? histStart : rangeStart;
   const truncated = rangeStart.getTime() < histStart.getTime() && (!!range?.from || (per !== "7D" && per !== "1M"));
   const points = useMemo(
-    () => capitalSeries(accounts, transactions, defaultCurrency, effStart, rangeEnd, valueAt),
-    [accounts, transactions, defaultCurrency, effStart, rangeEnd, valueAt]
+    () => capitalSeries(counted, transactions, defaultCurrency, effStart, rangeEnd, valueAt),
+    [counted, transactions, defaultCurrency, effStart, rangeEnd, valueAt]
   );
   const firstV = points[0]?.value ?? breakdown.total;
   const lastV = points[points.length - 1]?.value ?? breakdown.total;

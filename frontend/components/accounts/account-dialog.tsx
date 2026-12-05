@@ -12,7 +12,7 @@ import { convertCurrency } from "@/lib/utils";
 import { fmtMoney, hashColor } from "@/lib/plutus-format";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Card, Chip, CURRENCY_SYMBOL, Dot, evalAmount, Fld, fldInput, fldInputBig, GhostBtn, Hint, Lbl, ModalActions, Mono, Pick, PrimaryBtn, Suffix, DoneScreen } from "@/components/ui/modal-kit";
+import { Card, Chip, CURRENCY_SYMBOL, Dot, evalAmount, Fld, fldInput, fldInputBig, GhostBtn, Hint, Lbl, ModalActions, Mono, Pick, PrimaryBtn, Suffix, SwitchRow, DoneScreen } from "@/components/ui/modal-kit";
 import type { Account, AccountType, Currency } from "@/types";
 
 const TYPES: AccountType[] = ["bank", "cash", "savings", "brokerage"];
@@ -104,6 +104,7 @@ export function AccountDialog({
   const [done, setDone] = useState<string | null>(null);
   const { settingsFor, save: saveBroker } = useBrokerSettings();
   const [rate, setRate] = useState("");
+  const [inTotal, setInTotal] = useState(true);
   const [taxPct, setTaxPct] = useState("13");
   const [commissionPct, setCommissionPct] = useState("0,05");
 
@@ -118,6 +119,7 @@ export function AccountDialog({
     setProvider(account?.provider ?? "");
     setCustomProvider(false);
     setName(account?.name ?? "");
+    setInTotal(account?.include_in_total !== false);
     setRate(account?.interest_rate ? String(account.interest_rate).replace(".", ",") : "");
     const bs = settingsFor(account?.id);
     setTaxPct(String(bs.taxPct).replace(".", ","));
@@ -162,6 +164,7 @@ export function AccountDialog({
         currency,
         provider: provider || "",
         interest_rate: type === "savings" && rateNum > 0 ? rateNum : null,
+        include_in_total: inTotal,
       };
       const broker = {
         taxPct: Math.min(Math.max(Number(taxPct.replace(",", ".")) || 0, 0), 100),
@@ -330,6 +333,14 @@ export function AccountDialog({
                 <input id="account-name" className={fldInput} autoComplete="off" placeholder={autoName} value={name} onChange={(e) => setName(e.target.value)} />
               </Fld>
             </div>
+
+            <SwitchRow
+              id="account-in-total"
+              title={t("dialogs.acc_in_total", "Учитывать в общем балансе")}
+              sub={t("dialogs.acc_in_total_hint", "Выключите для чужих или временных денег")}
+              checked={inTotal}
+              onChange={setInTotal}
+            />
 
             <Card className="flex items-center gap-3">
               <Mono color={hashColor(String(account?.id ?? finalName))}>{finalName.slice(0, 2).toUpperCase()}</Mono>

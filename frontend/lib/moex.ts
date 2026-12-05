@@ -232,3 +232,16 @@ export function closeOnOrBefore(rows: DailyClose[] | undefined, isoDate: string)
   }
   return found;
 }
+
+/** Цены закрытия одной бумаги за `days` дней (больше ~400 дней — недельные). */
+export async function fetchHistoryDays(symbol: string, hint: PriceHint, days: number): Promise<DailyClose[]> {
+  const s = `${symbol.trim().toUpperCase()}:${hint}`;
+  try {
+    const r = await fetch(`${API_URL}/moex/history?q=${encodeURIComponent(s)}&days=${days}`);
+    if (!r.ok) return [];
+    const h = ((await r.json()) as { history?: Record<string, DailyClose[]> }).history || {};
+    return h[symbol.trim().toUpperCase()] || [];
+  } catch {
+    return [];
+  }
+}

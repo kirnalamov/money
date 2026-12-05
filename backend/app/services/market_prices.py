@@ -17,6 +17,7 @@ import time
 from typing import Dict, List, Optional, Tuple, TypedDict
 
 import httpx
+from app.core.http import ssl_context
 
 CACHE_TTL = 5 * 60
 _CACHE: Dict[Tuple[str, str], Tuple[float, "Quote"]] = {}
@@ -153,7 +154,7 @@ async def get_us_dividends(symbol: str) -> List[dict]:
         return cached[1]
     out: List[dict] = []
     try:
-        async with httpx.AsyncClient(
+        async with httpx.AsyncClient(verify=ssl_context(),
             timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}
         ) as client:
             r = await client.get(
@@ -202,7 +203,7 @@ async def get_quotes(items: List[Tuple[str, str]]) -> Dict[str, Quote]:
             todo.append((symbol, hint))
 
     if todo:
-        async with httpx.AsyncClient(
+        async with httpx.AsyncClient(verify=ssl_context(),
             timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}
         ) as client:
             results = await asyncio.gather(
@@ -232,7 +233,7 @@ async def get_bond_info(secid: str) -> Optional[dict]:
     if cached and now - cached[0] < _BOND_TTL:
         return cached[1]
     try:
-        async with httpx.AsyncClient(timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
+        async with httpx.AsyncClient(verify=ssl_context(), timeout=8.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
             r = await client.get(
                 f"https://iss.moex.com/iss/engines/stock/markets/bonds/securities/{secid}.json",
                 params={
@@ -283,17 +284,17 @@ async def get_bond_info(secid: str) -> Optional[dict]:
     return info
 
 
-_HIST_CACHE: Dict[Tuple[str, str], Tuple[float, List[dict]]] = {}
+_HIST_CACHE: Dict[Tuple[str, str, int], Tuple[float, List[dict]]] = {}
 _HIST_TTL = 30 * 60
 
 
-async def _hist_moex(client: httpx.AsyncClient, secid: str, since: str) -> List[dict]:
+async def _hist_moex(client: httpx.AsyncClient, secid: str, since: str, interval: int = 24) -> List[dict]:
     for market, boards in (("shares", ("TQBR", "TQTF", "TQTD", "TQIF")), ("bonds", ("TQCB", "TQOB"))):
         for board in boards:
             try:
                 r = await client.get(
                     f"https://iss.moex.com/iss/engines/stock/markets/{market}/boards/{board}/securities/{secid}/candles.json",
-                    params={"interval": 24, "from": since, "iss.meta": "off"},
+                    params={"interval": interval, "from": since, "iss.meta": "off"},
                 )
                 if r.status_code != 200:
                     continue
@@ -308,11 +309,11 @@ async def _hist_moex(client: httpx.AsyncClient, secid: str, since: str) -> List[
     return []
 
 
-async def _hist_yahoo(client: httpx.AsyncClient, symbol: str) -> List[dict]:
+async def _hist_yahoo(client: httpx.AsyncClient, symbol: str, rng: str = "3mo", interval: str = "1d") -> List[dict]:
     try:
         r = await client.get(
             f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}",
-            params={"interval": "1d", "range": "3mo"},
+            params={"interval": interval, "range": rng},
         )
         if r.status_code != 200:
             return []
@@ -330,11 +331,11 @@ async def _hist_yahoo(client: httpx.AsyncClient, symbol: str) -> List[dict]:
         return []
 
 
-async def _hist_binance(client: httpx.AsyncClient, symbol: str) -> List[dict]:
+async def _hist_binance(client: httpx.AsyncClient, symbol: str, interval: str = "1d", limit: int = 100) -> List[dict]:
     try:
         r = await client.get(
             "https://api.binance.com/api/v3/klines",
-            params={"symbol": f"{symbol}USDT", "interval": "1d", "limit": 100},
+            params={"symbol": f"{symbol}USDT", "interval": interval, "limit": limit},
         )
         if r.status_code != 200:
             return []
@@ -346,35 +347,44 @@ async def _hist_binance(client: httpx.AsyncClient, symbol: str) -> List[dict]:
         return []
 
 
-async def get_history(items: List[Tuple[str, str]]) -> Dict[str, List[dict]]:
-    """Дневные цены закрытия за ~3 месяца: {тикер: [{date, close}]}. Для расчёта изменения за день/неделю/месяц."""
+async def get_history(items: List[Tuple[str, str]], days: int = 100) -> Dict[str, List[dict]]:
+    """Цены закрытия за ``days`` дней: {тикер: [{date, close}]}.
+
+    До ~13 месяцев — дневные свечи, дольше — недельные (у МосБиржи не больше 500 свечей за запрос).
+    """
+    days = max(7, min(int(days), 1900))
+    weekly = days > 400
+    yahoo_range = "3mo" if days <= 100 else "1y" if days <= 370 else "2y" if days <= 740 else "5y"
     now = time.monotonic()
-    since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - 100 * 86400))
+    since = time.strftime("%Y-%m-%d", time.gmtime(time.time() - days * 86400))
     out: Dict[str, List[dict]] = {}
     todo: List[Tuple[str, str]] = []
     for symbol, hint in items:
         symbol = symbol.strip().upper()
         if not _SYM_RE.match(symbol):
             continue
-        cached = _HIST_CACHE.get((symbol, hint))
+        cached = _HIST_CACHE.get((symbol, hint, days))
         if cached and now - cached[0] < _HIST_TTL:
             out[symbol] = cached[1]
         else:
             todo.append((symbol, hint))
     if todo:
-        async with httpx.AsyncClient(timeout=10.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
+        async with httpx.AsyncClient(verify=ssl_context(), timeout=10.0, follow_redirects=True, headers={"User-Agent": _UA}) as client:
             async def one(symbol: str, hint: str) -> List[dict]:
                 if hint == "crypto":
-                    return await _hist_binance(client, symbol)
+                    return await _hist_binance(client, symbol, "1w" if weekly else "1d", days // 7 + 1 if weekly else days)
+                yahoo_interval = "1wk" if weekly else "1d"
                 if hint == "moex":
-                    return await _hist_moex(client, symbol, since) or await _hist_yahoo(client, symbol)
-                return await _hist_yahoo(client, symbol)
+                    return await _hist_moex(client, symbol, since, 7 if weekly else 24) or await _hist_yahoo(
+                        client, symbol, yahoo_range, yahoo_interval
+                    )
+                return await _hist_yahoo(client, symbol, yahoo_range, yahoo_interval)
 
             results = await asyncio.gather(*(one(s, h) for s, h in todo), return_exceptions=True)
         for (symbol, hint), rows in zip(todo, results):
             if isinstance(rows, list) and rows:
                 while len(_HIST_CACHE) >= 300:
                     _HIST_CACHE.pop(next(iter(_HIST_CACHE)))
-                _HIST_CACHE[(symbol, hint)] = (now, rows)
+                _HIST_CACHE[(symbol, hint, days)] = (now, rows)
                 out[symbol] = rows
     return out

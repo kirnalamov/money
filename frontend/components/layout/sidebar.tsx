@@ -12,6 +12,7 @@ import {
   Briefcase,
   DollarSign,
   Gauge,
+  Landmark,
   SlidersHorizontal,
   Wallet,
   CreditCard,
@@ -28,6 +29,7 @@ export function Sidebar() {
     { name: t("common.analytics", "Аналитика"), href: "/analytics", icon: BarChart3 },
     { name: t("common.transactions"), href: "/transactions", icon: ArrowRightLeft },
     { name: t("common.portfolio"), href: "/portfolio", icon: Briefcase },
+    { name: t("common.bonds", "Облигации"), href: "/bonds", icon: Landmark },
     { name: t("common.savings"), href: "/savings", icon: DollarSign },
     { name: t("common.limits"), href: "/limits", icon: Gauge },
     { name: t("accounts.title"), href: "/accounts", icon: CreditCard },
@@ -55,7 +57,7 @@ export function Sidebar() {
         <nav aria-label="Main menu">
           <div className="flex flex-col gap-0.5">
             {navItems.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
               return (
                 <Link
                   key={item.href}
