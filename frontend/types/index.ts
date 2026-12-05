@@ -26,6 +26,7 @@ export interface Account {
   currency: Currency;
   provider?: string; // e.g., 'Chase', 'Binance'
   interest_rate?: number | null; // ставка накопительного счёта, % годовых
+  include_in_total?: boolean; // учитывать в общем капитале (по умолчанию да)
   lastSync?: string; // ISO date
   created_at?: string;
   updated_at?: string;
@@ -60,6 +61,19 @@ export interface Position {
   accountId: number;
   assetClass?: 'stock' | 'crypto' | 'etf' | 'bond' | 'cash';
   purchaseDate?: string; // ISO date — для расчёта полученных выплат
+}
+
+/** Сделка из журнала: покупка или продажа бумаги */
+export interface Trade {
+  id: string;
+  symbol: string;
+  side: 'buy' | 'sell';
+  quantity: number;
+  price: number; // цена одной бумаги в валюте бумаги (для облигаций — без НКД)
+  currency: Currency;
+  accountId: number;
+  date: string; // yyyy-mm-dd
+  commission?: number;
 }
 
 export interface LimitRule {

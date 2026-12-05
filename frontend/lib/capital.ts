@@ -2,6 +2,9 @@ import { addDays, startOfDay } from "date-fns";
 import type { Account, Currency, Transaction } from "@/types";
 import { convertCurrency } from "./utils";
 
+/** Счёт учитывается в общем капитале (выключают для чужих или временных денег). */
+export const countsInTotal = (a: { include_in_total?: boolean }) => a.include_in_total !== false;
+
 export interface CapitalPoint {
   date: Date;
   /** капитал на конец дня в валюте отображения */
@@ -93,7 +96,7 @@ export interface CapitalBreakdown {
 export function capitalBreakdown(accounts: Account[], currency: Currency, positionsValue = 0): CapitalBreakdown {
   const sum = (types: Account["type"][]) =>
     accounts
-      .filter((a) => types.includes(a.type))
+      .filter((a) => countsInTotal(a) && types.includes(a.type))
       .reduce((s, a) => s + convertCurrency(a.balance, a.currency, currency), 0);
   const bank = sum(["bank"]);
   const cash = sum(["cash"]);

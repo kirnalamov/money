@@ -73,7 +73,10 @@ async def update_account(
         difference = Decimal(str(item_in.balance)) - account.balance
         if difference:
             db.add(Transaction(account_id=id, amount=abs(difference), type="income" if difference > 0 else "expense", currency=account.currency, description="Корректировка баланса"))
-    return await crud_account.update(db=db, db_obj=account, obj_in=item_in.model_dump(exclude_unset=True, exclude={"expected_balance"}))
+    changes = item_in.model_dump(exclude_unset=True, exclude={"expected_balance"})
+    if changes.get("include_in_total", True) is None:
+        changes.pop("include_in_total")
+    return await crud_account.update(db=db, db_obj=account, obj_in=changes)
 
 @router.get("/{id}", response_model=Account)
 async def read_account(

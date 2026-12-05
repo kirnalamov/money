@@ -15,6 +15,7 @@ from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 import httpx
+from app.core.http import ssl_context
 
 CACHE_TTL_SECONDS = 12 * 60 * 60
 _CACHE: Dict[str, Tuple[float, List["Dividend"]]] = {}
@@ -106,7 +107,7 @@ async def get_dividends(secid: str) -> List[Dividend]:
 
     url = f"https://smart-lab.ru/q/{secid}/dividend/"
     try:
-        async with httpx.AsyncClient(
+        async with httpx.AsyncClient(verify=ssl_context(),
             timeout=10.0, follow_redirects=True, headers={"User-Agent": _UA}
         ) as client:
             resp = await client.get(url)

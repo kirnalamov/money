@@ -22,7 +22,7 @@ import {
 import { Account, AccountType, Currency } from "@/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { useLivePortfolioValue } from "@/lib/live-portfolio";
-import { accountResult } from "@/lib/capital";
+import { accountResult, countsInTotal } from "@/lib/capital";
 import { AccountDialog } from "@/components/accounts/account-dialog";
 import { AddTransactionDialog } from "@/components/transactions/add-transaction-dialog";
 import { format } from "date-fns";
@@ -95,11 +95,12 @@ export default function AccountsPage() {
     hide ? `${MASK}${NBSP}${getCurrencySymbol(cur)}` : `${v < 0 ? MINUS : ""}${fmtMoney(Math.abs(v), cur)}`;
 
   const summary = useMemo(() => {
-    const total = accounts.reduce((s, a) => s + toDefault(a), 0);
-    const posTotal = accounts.filter((a) => toDefault(a) > 0).reduce((s, a) => s + toDefault(a), 0);
+    const counted = accounts.filter(countsInTotal);
+    const total = counted.reduce((s, a) => s + toDefault(a), 0);
+    const posTotal = counted.filter((a) => toDefault(a) > 0).reduce((s, a) => s + toDefault(a), 0);
 
     const byCur = new Map<string, { code: Currency; amount: number; converted: number; count: number }>();
-    accounts.forEach((a) => {
+    counted.forEach((a) => {
       const cur = byCur.get(a.currency) || { code: a.currency, amount: 0, converted: 0, count: 0 };
       cur.amount += a.balance;
       cur.converted += toDefault(a);
@@ -108,7 +109,7 @@ export default function AccountsPage() {
     });
 
     const parts = TYPE_ORDER.map((type) => {
-      const sum = accounts
+      const sum = counted
         .filter((a) => a.type === type && toDefault(a) > 0)
         .reduce((s, a) => s + toDefault(a), 0);
       return { type, sum, share: posTotal > 0 ? (sum / posTotal) * 100 : 0 };
@@ -348,6 +349,11 @@ export default function AccountsPage() {
                           <span className="rounded-full bg-[#1E211C] px-2 py-0.5 text-[11.5px] font-semibold text-[#C9CEC3]">
                             {account.currency}
                           </span>
+                          {!countsInTotal(account) && (
+                            <span className="rounded-full bg-[#FBBF24]/[0.12] px-2 py-0.5 text-[11.5px] font-semibold text-[#FBBF24]">
+                              {t("accounts.not_in_total", "не в общем балансе")}
+                            </span>
+                          )}
                         </div>
                       </div>
                       <div className="flex gap-0.5">
