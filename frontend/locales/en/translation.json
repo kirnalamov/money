@@ -266,7 +266,7 @@
   },
   "savings": {
     "title": "Savings & Goals",
-    "subtitle": "Track your financial goals and dreams",
+    "subtitle": "How much is saved, when it's due and how much to put aside each month",
     "add_goal": "New Goal",
     "create_new_card": "Create New Goal",
     "delete_confirm": "Are you sure you want to delete this goal?",
@@ -274,16 +274,20 @@
       "of": "of"
     },
     "calculator": {
-      "title": "Interest Calculator",
-      "subtitle": "Estimate your future savings growth",
+      "title": "Savings calculator",
+      "subtitle": "See how a sum grows with monthly contributions. Interest compounds monthly. Pick “Calculate” on a goal to check it against the deadline.",
       "monthly_contribution": "Monthly Contribution",
-      "time_period": "Time Period (Years)",
-      "interest_rate": "Annual Interest Rate (%)",
+      "time_period": "Term",
+      "interest_rate": "Annual rate",
       "year_1": "1 year",
       "year_50": "50 years",
-      "projected_total": "Projected Total after {{years}} years",
-      "total_contributed": "Total Contributed",
-      "interest_earned": "Interest Earned"
+      "projected_total": "Total after {{years}}",
+      "total_contributed": "You put in",
+      "interest_earned": "Interest",
+      "start_amount": "Already saved",
+      "contributions": "Contributions",
+      "per_month_short": "mo",
+      "composition": "What the final sum is made of"
     },
     "dialog": {
       "create_title": "Create New Goal",
@@ -295,6 +299,38 @@
       "current_label": "Current Savings",
       "date_label": "Target Date",
       "save": "Save Goal"
+    },
+    "until": "until {{date}}",
+    "edit_goal": "Edit goal {{name}}",
+    "delete_goal": "Delete goal {{name}}",
+    "done_pct": "{{pct}}% done",
+    "remain": "Left to save",
+    "time_left": "Time left",
+    "need_month": "Needed per month",
+    "months": "{{count}} months",
+    "months_one": "{{count}} month",
+    "months_other": "{{count}} months",
+    "years": "{{count}} years",
+    "years_one": "{{count}} year",
+    "years_other": "{{count}} years",
+    "top_up": "Top up",
+    "top_up_title": "Top up “{{name}}”",
+    "top_up_desc": "Saved {{current}} of {{target}}",
+    "top_up_rest": "The rest",
+    "calc_term": "Calculate",
+    "templates_hint": "Start from a template or make your own",
+    "templates": {
+      "vacation": "Vacation",
+      "down_payment": "Down payment",
+      "car": "New car",
+      "education": "Education",
+      "custom": "Custom goal"
+    },
+    "summary": {
+      "saved_all": "Saved across all goals",
+      "per_month": "Put aside monthly",
+      "next_deadline": "Next deadline",
+      "active": "Active goals"
     }
   },
   "limits": {

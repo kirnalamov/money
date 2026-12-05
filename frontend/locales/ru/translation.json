@@ -273,7 +273,7 @@
   },
   "savings": {
     "title": "Цели и Накопления",
-    "subtitle": "Отслеживайте свои финансовые цели",
+    "subtitle": "Сколько уже накоплено, когда срок и сколько откладывать каждый месяц",
     "add_goal": "Новая цель",
     "create_new_card": "Создать новую цель",
     "delete_confirm": "Вы уверены, что хотите удалить эту цель?",
@@ -281,16 +281,20 @@
       "of": "из"
     },
     "calculator": {
-      "title": "Калькулятор процентов",
-      "subtitle": "Оцените рост ваших сбережений",
+      "title": "Калькулятор накоплений",
+      "subtitle": "Посчитайте рост суммы с ежемесячными взносами. Проценты начисляются ежемесячно. Нажмите «Рассчитать срок» на цели, чтобы проверить, успеваете ли вы.",
       "monthly_contribution": "Ежемесячный взнос",
-      "time_period": "Срок (Лет)",
-      "interest_rate": "Годовая ставка (%)",
+      "time_period": "Срок",
+      "interest_rate": "Годовая ставка",
       "year_1": "1 год",
       "year_50": "50 лет",
-      "projected_total": "Итого через {{years}} лет",
-      "total_contributed": "Всего внесено",
-      "interest_earned": "Начислено процентов"
+      "projected_total": "Итого через {{years}}",
+      "total_contributed": "Всего внесёте",
+      "interest_earned": "Проценты",
+      "start_amount": "Уже накоплено",
+      "contributions": "Взносы",
+      "per_month_short": "мес.",
+      "composition": "Состав итоговой суммы"
     },
     "dialog": {
       "create_title": "Создать новую цель",
@@ -302,6 +306,42 @@
       "current_label": "Текущие накопления",
       "date_label": "Целевая дата",
       "save": "Сохранить цель"
+    },
+    "until": "до {{date}}",
+    "edit_goal": "Изменить цель {{name}}",
+    "delete_goal": "Удалить цель {{name}}",
+    "done_pct": "Выполнено {{pct}}%",
+    "remain": "Осталось собрать",
+    "time_left": "До срока",
+    "need_month": "Нужно в месяц",
+    "months": "{{count}} мес.",
+    "months_one": "{{count}} мес.",
+    "months_few": "{{count}} мес.",
+    "months_many": "{{count}} мес.",
+    "months_other": "{{count}} мес.",
+    "years": "{{count}} лет",
+    "years_one": "{{count}} год",
+    "years_few": "{{count}} года",
+    "years_many": "{{count}} лет",
+    "years_other": "{{count}} лет",
+    "top_up": "Пополнить",
+    "top_up_title": "Пополнить «{{name}}»",
+    "top_up_desc": "Накоплено {{current}} из {{target}}",
+    "top_up_rest": "Остаток",
+    "calc_term": "Рассчитать срок",
+    "templates_hint": "Начните с шаблона или задайте свою",
+    "templates": {
+      "vacation": "Отпуск",
+      "down_payment": "Первый взнос",
+      "car": "Покупка авто",
+      "education": "Образование",
+      "custom": "Своя цель"
+    },
+    "summary": {
+      "saved_all": "Накоплено по всем целям",
+      "per_month": "Откладывать в месяц",
+      "next_deadline": "Ближайший срок",
+      "active": "Активных целей"
     }
   },
   "limits": {
