@@ -11,6 +11,7 @@ import { LimitUsage, STATUS_STYLE } from "@/lib/limits";
 import { Button } from "@/components/ui/button";
 import { LimitRule } from "@/types";
 import { LimitCard } from "./limit-card";
+import { categoryColor } from "@/lib/ui-tokens";
 
 interface LimitListProps {
   usages: LimitUsage[];
@@ -84,9 +85,9 @@ export function LimitList({ usages, unlimited, onEdit, onCreate }: LimitListProp
           <section aria-label={t("limits.without_limit")} className="rounded-[20px] border bg-card px-6 py-5">
             <h2 className="mb-1 text-base font-semibold">{t("limits.without_limit")}</h2>
             <p className="mb-1 text-[13px] text-muted-foreground">{t("limits.without_limit_hint")}</p>
-            {unlimited.map((c) => (
+            {unlimited.map((c, i) => (
               <div key={c.name} className="flex items-center gap-3 pb-1 pt-3.5">
-                <span className="h-2.5 w-2.5 flex-none rounded-[3px]" style={{ backgroundColor: c.color || "hsl(var(--muted-foreground))" }} />
+                <span className="h-2.5 w-2.5 flex-none rounded-[3px]" style={{ backgroundColor: categoryColor(c.color, i) }} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="truncate text-sm font-semibold">{t(c.name)}</span>
                   <span className="text-[12.5px] text-muted-foreground tabular-nums">

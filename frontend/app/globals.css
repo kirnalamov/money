@@ -111,7 +111,8 @@
   }
 
   .glass-card {
-    @apply bg-card/50 backdrop-blur-md border border-white/5 shadow-lg hover:shadow-xl transition-all duration-300;
+    /* flat card, same as <Card> (kept for older analytics markup) */
+    @apply bg-card border;
   }
 
   .glass-hover {
@@ -123,7 +124,7 @@
   }
 
   .premium-gradient {
-    @apply bg-gradient-to-br from-background via-background to-secondary/30;
+    @apply bg-card;
   }
 
   .text-glow {

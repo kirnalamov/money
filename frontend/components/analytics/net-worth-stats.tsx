@@ -36,24 +36,24 @@ export function NetWorthStats() {
     }, [accounts, defaultCurrency]);
 
     return (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <Card className="bg-primary/5 border-primary/10">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+            <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-primary">
+                    <CardTitle className="text-[13px] font-medium text-muted-foreground">
                         {t('dashboard.net_worth_total')}
                     </CardTitle>
-                    <Wallet className="h-4 w-4 text-primary" />
+                    <Wallet className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold text-primary">
+                    <div className="text-[26px] font-bold tracking-tight tabular-nums">
                         {formatCurrency(stats.total, defaultCurrency)}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1 flex items-center">
+                    <p className="mt-1 text-[12.5px] text-muted-foreground flex items-center">
                         {stats.change >= 0 ?
-                            <ArrowUpRight className="h-3 w-3 text-emerald-500 mr-1" /> :
-                            <ArrowDownRight className="h-3 w-3 text-red-500 mr-1" />
+                            <ArrowUpRight className="h-3 w-3 mr-1 text-emerald-600 dark:text-[#6EE7A0]" /> :
+                            <ArrowDownRight className="h-3 w-3 mr-1 text-red-600 dark:text-[#F87171]" />
                         }
-                        <span className={stats.change >= 0 ? "text-emerald-500" : "text-red-500"}>
+                        <span className={stats.change >= 0 ? "font-semibold text-emerald-600 dark:text-[#6EE7A0]" : "font-semibold text-red-600 dark:text-[#F87171]"}>
                             {stats.changePercent.toFixed(1)}%
                         </span>
                         <span className="ml-1 opacity-70">{t('dashboard.vs_last_month')}</span>
@@ -63,16 +63,16 @@ export function NetWorthStats() {
 
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
+                    <CardTitle className="text-[13px] font-medium text-muted-foreground">
                         {t('analytics.stats.liquid_assets')}
                     </CardTitle>
                     <Landmark className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold">
+                    <div className="text-[26px] font-bold tracking-tight tabular-nums">
                         {formatCurrency(stats.liquid, defaultCurrency)}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="mt-1 text-[12.5px] text-muted-foreground">
                         {((stats.liquid / stats.total) * 100).toFixed(1)}% {t('analytics.stats.of_total')}
                     </p>
                 </CardContent>
@@ -82,16 +82,16 @@ export function NetWorthStats() {
             {/* For now sticking to 2 main cards or maybe a generic "Active Accounts" count? */}
             <Card>
                 <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
+                    <CardTitle className="text-[13px] font-medium text-muted-foreground">
                         {t('accounts.title')}
                     </CardTitle>
                     <PiggyBank className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold">
+                    <div className="text-[26px] font-bold tracking-tight tabular-nums">
                         {accounts.length}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="mt-1 text-[12.5px] text-muted-foreground">
                         {t('analytics.stats.active_accounts')}
                     </p>
                 </CardContent>

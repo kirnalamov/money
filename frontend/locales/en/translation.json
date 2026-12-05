@@ -492,7 +492,7 @@
       "uncategorized_warning_desc": "<strong>{{percent}}%</strong> of your expenses are Uncategorized."
     },
     "page_title": "Analytics & Planning",
-    "page_subtitle": "Professional financial analysis and detailed breakdowns.",
+    "page_subtitle": "Net worth, where the money goes and what your tags say",
     "filter": {
       "time_period": "Time Period",
       "select_range": "Select range for analysis"
@@ -534,7 +534,8 @@
       "chart_subtitle": "Breakdown of expenses associated with tags",
       "no_data_title": "No tagged expenses found in this period.",
       "no_data_desc": "Try adjusting the date range or add tags to your transactions."
-    }
+    },
+    "sections": "Analytics sections"
   },
   "profile": {
     "page": {

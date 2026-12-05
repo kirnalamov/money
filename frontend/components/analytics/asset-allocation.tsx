@@ -1,5 +1,6 @@
 "use client";
 
+import { ACCOUNT_DOT } from "@/components/transactions/form-parts";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from "recharts";
 import { useTranslation } from "react-i18next";
 import { useStore } from "@/lib/store";
@@ -59,16 +60,16 @@ export function AssetAllocation() {
                                 cy="50%"
                                 innerRadius={60}
                                 outerRadius={80}
-                                paddingAngle={5}
+                                paddingAngle={2}
                                 dataKey="value"
                             >
                                 {data.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                                    <Cell key={`cell-${index}`} fill={ACCOUNT_DOT[entry.name as keyof typeof ACCOUNT_DOT] ?? COLORS[index % COLORS.length]} stroke="none" />
                                 ))}
                             </Pie>
                             <Tooltip
                                 formatter={(value: number) => formatCurrency(value, defaultCurrency)}
-                                contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                                contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', borderRadius: '12px' }}
                                 itemStyle={{ color: 'hsl(var(--foreground))' }}
                             />
                             <Legend

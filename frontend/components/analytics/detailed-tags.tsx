@@ -70,7 +70,7 @@ export function DetailedTags({ dateRange }: DetailedTagsProps) {
 
     if (data.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center h-[400px] text-muted-foreground bg-card rounded-xl border border-dashed">
+            <div className="flex flex-col items-center justify-center h-[400px] text-muted-foreground rounded-[20px] border border-dashed">
                 <Tag className="w-12 h-12 mb-4 opacity-20" />
                 <p>{t('analytics.tags.no_data_title')}</p>
                 <p className="text-sm mt-2">{t('analytics.tags.no_data_desc')}</p>

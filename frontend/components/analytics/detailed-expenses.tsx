@@ -1,5 +1,6 @@
 "use client";
 
+import { categoryColor } from "@/lib/ui-tokens";
 import { useStore } from "@/lib/store";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis, Cell, PieChart, Pie, Legend } from "recharts";
 import { formatCurrency, convertCurrency } from "@/lib/utils";
@@ -113,7 +114,6 @@ export function DetailedExpenses({ dateRange }: DetailedExpensesProps) {
     // Show warning if > 15% and amount is significant (> 1000 whatever currency units, logic simplification)
     const isUncategorizedHigh = uncategorizedShare > 15 && uncategorizedAmount > 0;
 
-    const colors = ['#00C853', '#2979FF', '#FFB300', '#F44336', '#AB47BC', '#009688', '#FF4081', '#3F51B5', '#FFC107', '#4CAF50'];
 
     // Forecast (Calculated globally for simplicity)
     const forecast = calculateForecast(transactions, accounts, defaultCurrency);
@@ -205,7 +205,7 @@ export function DetailedExpenses({ dateRange }: DetailedExpensesProps) {
                             </CardTitle>
                         </CardHeader>
                         <CardContent>
-                            <div className="text-2xl font-bold truncate">{topCategory?.name || "N/A"}</div>
+                            <div className="text-2xl font-bold truncate">{topCategory ? t(topCategory.name) : "—"}</div>
                             <p className="text-xs text-muted-foreground mt-1">
                                 {topCategory ? `${((topCategory.value / totalSpend) * 100).toFixed(1)}% ${t('analytics.stats.of_total')}` : t('common.no_data')}
                             </p>
@@ -291,30 +291,32 @@ export function DetailedExpenses({ dateRange }: DetailedExpensesProps) {
                                             dataKey="value"
                                         >
                                             {data.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={entry.color || colors[index % colors.length]} strokeWidth={2} stroke="hsl(var(--card))" />
+                                                <Cell key={`cell-${index}`} fill={categoryColor(entry.color, index)} strokeWidth={2} stroke="hsl(var(--card))" />
                                             ))}
                                         </Pie>
                                         <Tooltip
-                                            contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                                            contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', borderRadius: '12px' }}
                                             itemStyle={{ color: 'hsl(var(--foreground))' }}
-                                            formatter={(value: number) => [formatCurrency(value, defaultCurrency), 'Spend']}
+                                            formatter={(value: number, name: string) => [formatCurrency(value, defaultCurrency), name === 'value' ? t('analytics.stats.total_spend') : t(name)]}
+                                            labelFormatter={(l: string) => t(l)}
                                         />
-                                        <Legend verticalAlign="bottom" height={36} />
+                                        <Legend verticalAlign="bottom" height={36} formatter={(v: string) => <span className="text-[12.5px] text-muted-foreground">{t(v)}</span>} />
                                     </PieChart>
                                 ) : (
                                     <BarChart data={data} layout="vertical" margin={{ top: 5, right: 30, left: 40, bottom: 5 }}>
                                         <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="hsl(var(--border))" />
                                         <XAxis type="number" hide />
-                                        <YAxis dataKey="name" type="category" width={100} tick={{ fontSize: 12 }} />
+                                        <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} tickFormatter={(v: string) => t(v)} axisLine={false} tickLine={false} />
                                         <Tooltip
                                             cursor={{ fill: 'hsl(var(--accent))', opacity: 0.1 }}
-                                            contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', borderRadius: '8px' }}
+                                            contentStyle={{ backgroundColor: 'hsl(var(--popover))', borderColor: 'hsl(var(--border))', borderRadius: '12px' }}
                                             itemStyle={{ color: 'hsl(var(--foreground))' }}
-                                            formatter={(value: number) => [formatCurrency(value, defaultCurrency), 'Spend']}
+                                            formatter={(value: number, name: string) => [formatCurrency(value, defaultCurrency), name === 'value' ? t('analytics.stats.total_spend') : t(name)]}
+                                            labelFormatter={(l: string) => t(l)}
                                         />
                                         <Bar dataKey="value" radius={[0, 4, 4, 0]}>
                                             {data.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={entry.color || colors[index % colors.length]} />
+                                                <Cell key={`cell-${index}`} fill={categoryColor(entry.color, index)} />
                                             ))}
                                         </Bar>
                                     </BarChart>
@@ -370,7 +372,7 @@ export function DetailedExpenses({ dateRange }: DetailedExpensesProps) {
                                             onCheckedChange={() => toggleCategory(cat)}
                                         />
                                         <Label htmlFor={`cat-${cat}`} className="text-sm font-normal truncate cursor-pointer">
-                                            {cat}
+                                            {t(cat)}
                                         </Label>
                                     </div>
                                 ))}
