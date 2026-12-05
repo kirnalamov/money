@@ -58,7 +58,7 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
   const locale = lang === "ru" ? ru : enUS;
   const symbol = decodeURIComponent(rawSymbol).trim().toUpperCase();
   const search = useSearchParams();
-  const { accounts, defaultCurrency } = useStore();
+  const { accounts, defaultCurrency, trades } = useStore();
   const { settingsFor } = useBrokerSettings();
   const { value: portfolioValue, positions: livePositions } = useLivePortfolioValue();
 
@@ -171,20 +171,58 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
       ]
     : [];
 
+  // ── сделки: журнал + «вход по средней» для позиций, купленных до появления журнала ──
+  const marks = useMemo(() => {
+    const own = trades.filter((tr) => tr.symbol.toUpperCase() === symbol);
+    const list: { key: string; date: string; price: number; qty: number; side: "buy" | "sell" | "entry"; accountId: number; cur: Currency }[] = own.map((tr) => ({
+      key: tr.id,
+      date: tr.date.slice(0, 10),
+      price: convertCurrency(tr.price, tr.currency, currency),
+      qty: tr.quantity,
+      side: tr.side,
+      accountId: tr.accountId,
+      cur: tr.currency,
+    }));
+    held.forEach((p) => {
+      const mine = own.filter((tr) => tr.accountId === p.accountId);
+      const journaled = mine.reduce((sum, tr) => sum + (tr.side === "buy" ? tr.quantity : -tr.quantity), 0);
+      const rest = p.quantity - journaled;
+      if (rest > 1e-9 && p.purchaseDate) {
+        list.push({ key: `entry-${p.accountId}`, date: p.purchaseDate.slice(0, 10), price: convertCurrency(p.avgPrice, p.currency, currency), qty: rest, side: "entry", accountId: p.accountId, cur: p.currency });
+      }
+    });
+    return list.sort((a, b) => a.date.localeCompare(b.date));
+  }, [trades, held, symbol, currency]);
+
   // ── график ───────────────────────────────────────────────────
   const chart = useMemo(() => {
     if (rows.length < 2) return null;
     const vals = rows.map((r) => r.v);
-    const withAvg = qty > 0 && avg > 0 ? vals.concat([avg]) : vals;
+    // сделки внутри выбранного периода: x — по ближайшему торговому дню, y — по цене сделки
+    const lastDate = rows[rows.length - 1].date;
+    const slack = format(new Date(parseISO(lastDate).getTime() + 8 * 86400000), "yyyy-MM-dd");
+    const inRange = marks.filter((m) => m.date >= rows[0].date && m.date <= slack && m.price > 0);
+    const withAvg = (qty > 0 && avg > 0 ? vals.concat([avg]) : vals).concat(inRange.map((m) => m.price));
     const lo = Math.min(...withAvg) * 0.98;
     const hi = Math.max(...withAvg) * 1.02;
     const py = (v: number) => 100 - ((v - lo) / (hi - lo || 1)) * 100;
     const pts = rows.map((r, i) => `${((i / (rows.length - 1)) * 100).toFixed(2)},${py(r.v).toFixed(2)}`).join(" ");
     const change = ((price || vals[vals.length - 1]) / vals[0] - 1) * 100;
     const ticks = [0, 1, 2, 3].map((k) => { const v = lo + ((hi - lo) * k) / 3; return { top: py(v), label: v >= 1000 ? fmtNum(v, 0) : fmtNum(v, v >= 10 ? 0 : 2) }; });
-    return { pts, change, ticks, avgTop: qty > 0 && avg > 0 ? py(avg) : null, x0: rows[0].date, x1: rows[rows.length - 1].date, first: vals[0], last: vals[vals.length - 1] };
+    const dots = inRange.map((m) => {
+      let idx = rows.findIndex((r) => r.date >= m.date);
+      if (idx < 0) idx = rows.length - 1;
+      return { ...m, left: (idx / (rows.length - 1)) * 100, top: py(m.price) };
+    });
+    return {
+      pts, change, ticks, dots, hidden: marks.length - inRange.length,
+      avgTop: qty > 0 && avg > 0 ? py(avg) : null, x0: rows[0].date, x1: lastDate, first: vals[0], last: vals[vals.length - 1],
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rows.length, rows[0]?.date, rows[rows.length - 1]?.v, avg, qty, price]);
+  }, [rows.length, rows[0]?.date, rows[rows.length - 1]?.v, avg, qty, price, marks]);
+  const markLabel = (m: { side: "buy" | "sell" | "entry"; qty: number; price: number; date: string }) =>
+    `${m.side === "sell" ? t("security.mark.sell", "Продажа") : m.side === "buy" ? t("security.mark.buy", "Покупка") : t("security.mark.entry", "Вход по средней цене")} · ${fmtNum(m.qty, m.qty % 1 ? 2 : 0)} ${t("security.units", "шт.")} × ${fmtMoney(m.price, currency)} · ${format(parseISO(m.date), "d MMM yyyy", { locale })}`;
+  const markColor = (side: "buy" | "sell" | "entry") => (side === "sell" ? RED : ACCENT);
 
   const wLo = year.length ? Math.min(...year, price || Infinity) : 0;
   const wHi = year.length ? Math.max(...year, price) : 0;
@@ -307,15 +345,20 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
 
   // ── мои операции ─────────────────────────────────────────────
   const ops = [
-    ...held.map((p) => ({
-      key: `buy-${p.accountId}`,
-      date: p.purchaseDate?.slice(0, 10) || "",
-      icon: "↓",
-      title: t("security.op.buy", "Покупка {{n}} шт.", { n: fmtNum(p.quantity, p.quantity % 1 ? 2 : 0) }),
-      sub: `${t("security.op.at", "по {{v}}", { v: fmtMoney(p.avgPrice, p.currency) })} · ${accountName(p.accountId)}`,
-      amount: `${MINUS}${fmtMoney(p.quantity * p.avgPrice, p.currency)}`,
-      pos: false,
-    })),
+    ...marks.map((m) => {
+      const unit = convertCurrency(m.price, currency, m.cur);
+      return {
+        key: m.key,
+        date: m.date,
+        icon: m.side === "sell" ? "↑" : "↓",
+        title: m.side === "sell"
+          ? t("security.op.sell", "Продажа {{n}} шт.", { n: fmtNum(m.qty, m.qty % 1 ? 2 : 0) })
+          : t("security.op.buy", "Покупка {{n}} шт.", { n: fmtNum(m.qty, m.qty % 1 ? 2 : 0) }),
+        sub: `${m.side === "entry" ? t("security.op.at_avg", "по средней {{v}}", { v: fmtMoney(unit, m.cur) }) : t("security.op.at", "по {{v}}", { v: fmtMoney(unit, m.cur) })} · ${accountName(m.accountId)}`,
+        amount: `${m.side === "sell" ? "+" : MINUS}${fmtMoney(m.qty * unit, m.cur)}`,
+        pos: m.side === "sell",
+      };
+    }),
     ...received.map((e) => ({
       key: e.key,
       date: e.date,
@@ -479,11 +522,48 @@ export function SecurityView({ symbol: rawSymbol }: { symbol: string }) {
                 <polygon points={`${chart.pts} 100,100 0,100`} fill={chart.change >= 0 ? "rgba(110,231,160,0.10)" : "rgba(248,113,113,0.10)"} />
                 <polyline points={chart.pts} fill="none" stroke={chart.change >= 0 ? MINT : RED} strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
               </svg>
+              {chart.dots.map((m) => (
+                <span
+                  key={m.key}
+                  tabIndex={0}
+                  role="img"
+                  aria-label={markLabel(m)}
+                  className="group absolute z-10 -translate-x-1/2 -translate-y-1/2 outline-none"
+                  style={{ left: `${m.left}%`, top: `${m.top}%` }}
+                >
+                  <span
+                    className="block h-3.5 w-3.5 rounded-full border-2 border-[#0E0F0E] shadow-[0_0_0_2px_rgba(14,15,14,0.35)] transition-transform group-hover:scale-125 group-focus-visible:scale-125"
+                    style={m.side === "entry" ? { background: "#0E0F0E", borderColor: ACCENT } : { background: markColor(m.side) }}
+                  />
+                  <span
+                    className={cn(
+                      "pointer-events-none absolute bottom-full mb-2 hidden whitespace-nowrap rounded-lg border border-[#2A2E27] bg-[#0E0F0E] px-2.5 py-1.5 text-xs font-medium text-[#F1F3EE] shadow-lg group-hover:block group-focus-visible:block",
+                      m.left > 70 ? "right-0" : m.left < 30 ? "left-0" : "left-1/2 -translate-x-1/2"
+                    )}
+                  >
+                    {markLabel(m)}
+                  </span>
+                </span>
+              ))}
             </div>
             <div className="ml-[52px] mt-2 flex justify-between text-xs text-[#8D9388]">
               <span>{dateLabel(chart.x0)}</span>
               <span>{dateLabel(chart.x1)}</span>
             </div>
+            {marks.length > 0 && (
+              <div className="ml-[52px] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-[#A2A89C]">
+                {marks.some((m) => m.side === "buy") && (
+                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: ACCENT }} />{t("security.mark.buy", "Покупка")}</span>
+                )}
+                {marks.some((m) => m.side === "sell") && (
+                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: RED }} />{t("security.mark.sell", "Продажа")}</span>
+                )}
+                {marks.some((m) => m.side === "entry") && (
+                  <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border-2" style={{ borderColor: ACCENT }} />{t("security.mark.entry", "Вход по средней цене")}</span>
+                )}
+                {chart.hidden > 0 && <span className="text-[#8D9388]">{t("security.mark.hidden", "ещё сделок вне периода: {{count}}", { count: chart.hidden })}</span>}
+              </div>
+            )}
           </>
         ) : (
           <div className="mt-5 flex h-[220px] items-center justify-center rounded-xl border border-dashed border-[#232721] text-[13px] text-[#8D9388]">

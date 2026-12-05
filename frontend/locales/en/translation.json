@@ -1687,7 +1687,9 @@
       "buy": "Bought {{n}} units",
       "coupon": "Coupon",
       "dividend": "Dividend",
-      "tax": "tax"
+      "tax": "tax",
+      "sell": "Sold {{n}} units",
+      "at_avg": "at average {{v}}"
     },
     "over": "over",
     "payouts_count": "after tax, payouts: {{count}}",
@@ -1715,6 +1717,12 @@
     "vs_now": "now {{v}}",
     "you_get": "You get",
     "your_avg": "Your average {{v}}",
+    "mark": {
+      "buy": "Buy",
+      "sell": "Sell",
+      "entry": "Entry at average price",
+      "hidden": "trades outside this period: {{count}}"
+    },
     "range": {
       "1m": "1M",
       "6m": "6M",

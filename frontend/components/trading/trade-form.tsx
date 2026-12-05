@@ -31,7 +31,7 @@ export interface TradePreset {
 
 export function TradeForm({ onClose, preset }: { onClose: () => void; preset?: TradePreset }) {
   const { t } = useTranslation();
-  const { accounts, positions, addPosition, deletePosition, updateAccount } = useStore();
+  const { accounts, positions, addPosition, deletePosition, updateAccount, addTrade } = useStore();
   const { settingsFor } = useBrokerSettings();
 
   const [side, setSide] = useState<Side>(preset?.side ?? "buy");
@@ -132,6 +132,22 @@ export function TradeForm({ onClose, preset }: { onClose: () => void; preset?: T
         else await addPosition({ ...existing, quantity: left, currentPrice: ticker.price });
       }
       await updateAccount(account.id, { balance: Math.round(cashAfter * 100) / 100, expected_balance: account.balance });
+      // журнал сделок — для точек покупки/продажи на графике бумаги; сбой записи не отменяет сделку
+      try {
+        await addTrade({
+          id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+          symbol: ticker.symbol,
+          side,
+          quantity: qty,
+          price,
+          currency: ticker.currency,
+          accountId: account.id,
+          date: format(dateValue, "yyyy-MM-dd"),
+          commission: Math.round(commission * 100) / 100,
+        });
+      } catch (journalError) {
+        console.warn("Trade journal entry was not saved", journalError);
+      }
       setDone([
         `${fmtNum(qty, 4)} ${t("dialogs.pcs", "шт")} × ${fmtMoney(price, ticker.currency)}`,
         `${t("dialogs.trade_commission", "Комиссия")} ${fmtMoney(commission, ticker.currency)}`,

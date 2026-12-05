@@ -1,9 +1,9 @@
 import apiClient from './client';
-import { LimitRule, Position, RecurringExpense } from '@/types';
+import { LimitRule, Position, RecurringExpense, Trade } from '@/types';
 
-export type UserItems = { limits: LimitRule[]; positions: Position[]; recurringExpenses: RecurringExpense[] };
+export type UserItems = { limits: LimitRule[]; positions: Position[]; recurringExpenses: RecurringExpense[]; trades?: Trade[] };
 export const getUserItems = async () => (await apiClient.get<UserItems>('/user-items/')).data;
-export const saveUserItem = async (kind: keyof UserItems, key: string, value: LimitRule | Position | RecurringExpense, onlyIfMissing = false) => {
+export const saveUserItem = async (kind: keyof UserItems, key: string, value: LimitRule | Position | RecurringExpense | Trade, onlyIfMissing = false) => {
   await apiClient.put(`/user-items/${kind}/${encodeURIComponent(key)}`, value, { params: onlyIfMissing ? { only_if_missing: true } : undefined });
 };
 export const deleteUserItem = async (kind: keyof UserItems, key: string) => {

@@ -62,6 +62,19 @@ export interface Position {
   purchaseDate?: string; // ISO date — для расчёта полученных выплат
 }
 
+/** Сделка из журнала: покупка или продажа бумаги */
+export interface Trade {
+  id: string;
+  symbol: string;
+  side: 'buy' | 'sell';
+  quantity: number;
+  price: number; // цена одной бумаги в валюте бумаги (для облигаций — без НКД)
+  currency: Currency;
+  accountId: number;
+  date: string; // yyyy-mm-dd
+  commission?: number;
+}
+
 export interface LimitRule {
   id: string;
   category: string;

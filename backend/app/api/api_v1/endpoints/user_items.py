@@ -21,7 +21,7 @@ from app.schemas.money import Money
 from app.api.api_v1.endpoints.transactions import _apply_transaction_effect, _category_style_kwargs
 
 router = APIRouter()
-Kind = Literal["limits", "positions", "recurringExpenses"]
+Kind = Literal["limits", "positions", "recurringExpenses", "trades"]
 
 
 class Limit(BaseModel):
@@ -45,6 +45,19 @@ class Position(BaseModel):
     purchaseDate: str | None = Field(default=None, max_length=40, pattern=r"^\d{4}-\d{2}-\d{2}([T ].*)?$")
 
 
+class Trade(BaseModel):
+    """Запись журнала сделок: покупка или продажа бумаги (для точек входа/выхода на графике)."""
+    id: str = Field(min_length=1, max_length=200)
+    symbol: str = Field(min_length=1, max_length=100)
+    side: Literal["buy", "sell"]
+    quantity: float = Field(gt=0, allow_inf_nan=False)
+    price: float = Field(ge=0, allow_inf_nan=False)
+    currency: Currency
+    accountId: int
+    date: str = Field(max_length=40, pattern=r"^\d{4}-\d{2}-\d{2}([T ].*)?$")
+    commission: float | None = Field(default=None, ge=0, allow_inf_nan=False)
+
+
 class RecurringExpense(BaseModel):
     id: str = Field(min_length=1, max_length=200)
     name: str = Field(min_length=1, max_length=200)
@@ -63,7 +76,7 @@ class Payment(BaseModel):
 @router.get("/")
 async def list_items(db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
     rows = (await db.execute(select(UserItem).where(UserItem.user_id == user.id))).scalars().all()
-    result = {"limits": [], "positions": [], "recurringExpenses": []}
+    result = {"limits": [], "positions": [], "recurringExpenses": [], "trades": []}
     for row in rows:
         if row.kind in result:
             result[row.kind].append(row.value)
@@ -128,7 +141,7 @@ async def pay_recurring(key: str, payment: Payment, db: AsyncSession = Depends(g
 
 @router.put("/{kind}/{key}")
 async def put_item(kind: Kind, key: str, value: dict, only_if_missing: bool = False, db: AsyncSession = Depends(get_db), user: User = Depends(get_current_active_user)):
-    model = {"limits": Limit, "positions": Position, "recurringExpenses": RecurringExpense}[kind]
+    model = {"limits": Limit, "positions": Position, "recurringExpenses": RecurringExpense, "trades": Trade}[kind]
     try:
         item = model.model_validate(value)
     except ValueError:
@@ -136,7 +149,7 @@ async def put_item(kind: Kind, key: str, value: dict, only_if_missing: bool = Fa
     expected_key = f"{item.accountId}:{item.symbol}" if kind == "positions" else item.id
     if key != expected_key or len(key) > 200:
         raise HTTPException(status_code=422, detail="Invalid item key")
-    if kind == "positions" and not (await db.execute(select(Account.id).where(Account.id == item.accountId, Account.user_id == user.id))).first():
+    if kind in ("positions", "trades") and not (await db.execute(select(Account.id).where(Account.id == item.accountId, Account.user_id == user.id))).first():
         raise HTTPException(status_code=403, detail="Not authorized to use this account")
     insert = sqlite_insert if db.bind.dialect.name == "sqlite" else pg_insert
     value = item.model_dump(mode="json", exclude_none=True)

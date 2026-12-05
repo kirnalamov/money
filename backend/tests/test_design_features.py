@@ -76,7 +76,16 @@ async def check_features():
             assert (await client.put("/api/v1/user-items/preferences", headers=headers, json={"evil": {}})).status_code == 422
             assert (await client.put("/api/v1/user-items/preferences", headers=headers, json={"plutus-tax-settings": "x"})).status_code == 422
             items = (await client.get("/api/v1/user-items/", headers=headers)).json()
-            assert set(items) == {"limits", "positions", "recurringExpenses"}
+            assert set(items) == {"limits", "positions", "recurringExpenses", "trades"}
+
+            # журнал сделок: точки входа/выхода на графике бумаги
+            trade = {"id": "t1", "symbol": "SBER", "side": "buy", "quantity": 10, "price": 250.5, "currency": "RUB", "accountId": account["id"], "date": "2026-01-15"}
+            saved = await client.put("/api/v1/user-items/trades/t1", headers=headers, json=trade)
+            assert saved.status_code == 200, saved.text
+            assert (await client.get("/api/v1/user-items/", headers=headers)).json()["trades"] == [trade]
+            assert (await client.put("/api/v1/user-items/trades/t2", headers=headers, json={**trade, "id": "t2", "accountId": 999999})).status_code == 403
+            assert (await client.put("/api/v1/user-items/trades/t3", headers=headers, json={**trade, "id": "t3", "side": "short"})).status_code == 422
+            assert (await client.put("/api/v1/user-items/trades/t4", headers=headers, json={**trade, "id": "t5"})).status_code == 422
     finally:
         app.dependency_overrides.clear()
         await engine.dispose()
