@@ -14,7 +14,8 @@ Code:
 | Historical OFZ curve changes (generated) | `frontend/lib/bond-rate-history.ts`, script `frontend/scripts/bond-rate-history.cjs` |
 | Slider, model switch, comparison table | `frontend/components/bonds/risk-controls.tsx`, wired in `bond-screener.tsx` |
 | Tests | `frontend/tests/bond-risk-model.test.cjs` |
-| Historical backtest | `frontend/scripts/bond-backtest.cjs` |
+| Historical backtest | `frontend/scripts/bond-backtest.cjs` (data layer shared in `frontend/scripts/lib/bond-history.cjs`) |
+| Monthly accumulation backtest and infographic | see [bond-accumulation.md](bond-accumulation.md) |
 
 ## 1. What the user sees
 
