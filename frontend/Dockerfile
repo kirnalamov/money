@@ -31,6 +31,12 @@ COPY . .
 # Uncomment the following line in case you want to disable telemetry during the build.
 # ENV NEXT_TELEMETRY_DISABLED 1
 
+# Проверке типов в next build нужно ~600 МБ кучи, а Node по умолчанию берёт около четверти памяти машины:
+# на сервере с 2 ГБ это ~490 МБ, и сборка падает с «JavaScript heap out of memory». Можно поменять через
+# build-аргумент NODE_HEAP_MB (в docker-compose — frontend.build.args).
+ARG NODE_HEAP_MB=1536
+ENV NODE_OPTIONS=--max-old-space-size=${NODE_HEAP_MB}
+
 RUN npm run build
 
 # Production image, copy all the files and run next
