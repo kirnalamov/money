@@ -23,6 +23,8 @@ import {
   type Universe,
 } from "@/lib/bonds";
 import { assessBasket, buildRiskBasket, currentParams, type ModelId, type RiskLevel } from "@/lib/bond-risk";
+import { PlanSetup } from "@/components/bonds/plan-setup";
+import { BondTabs, InvestModeSwitch, type InvestMode } from "@/components/bonds/plan-ui";
 import { fmtMoney, fmtNum } from "@/lib/plutus-format";
 import { cn } from "@/lib/utils";
 
@@ -92,24 +94,28 @@ export function BondScreener() {
   const [strategy, setStrategy] = useState<Strategy>("ladder");
   const [trade, setTrade] = useState<TradePreset | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
+  // «Изменить» на экране плана и виджет «Обзора» открывают подбор сразу в режиме плана (?mode=plan)
+  const [mode, setMode] = useState<InvestMode>(() => (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("mode") === "plan" ? "plan" : "once"));
 
   const amountNum = parseFloat(amountText.replace(/\s/g, "").replace(",", "."));
   const amount = Number.isFinite(amountNum) ? Math.max(0, Math.min(amountNum, 1e9)) : 0;
   const taxPct = taxSettings.taxPct ?? 13;
   const commissionPct = taxSettings.commissionPct ?? 0.05;
   const updatedAt = universe?.updated_at;
+  const fees = useMemo(() => ({ taxPct, commissionPct }), [taxPct, commissionPct]);
+  const modeSwitch = <InvestModeSwitch mode={mode} onChange={setMode} />;
 
   // Обе модели считаются на одних и тех же параметрах: активная управляет подборкой,
   // вторая нужна для сравнения. Риск обеих подборок оценивается одним расчётом (assessBasket).
   const models = useMemo(() => {
-    if (!universe) return null;
+    if (!universe || mode === "plan") return null;
     const p = currentParams({ amount, horizon, ctype, freq, tax, taxPct, commissionPct, strategy }, level);
     const now = new Date();
     const cur = buildBasket(universe, p, now);
     const curReport = assessBasket(cur, p, { curve: universe.curve, now });
     const rb = buildRiskBasket(universe, p, level, now);
     return { cur, curReport, rb };
-  }, [universe, amount, horizon, level, ctype, freq, tax, taxPct, commissionPct, strategy]);
+  }, [universe, mode, amount, horizon, level, ctype, freq, tax, taxPct, commissionPct, strategy]);
   const basket = models ? (model === "risk" ? models.rb : models.cur) : null;
   const report = models ? (model === "risk" ? models.rb.risk : models.curReport) : null;
 
@@ -279,20 +285,7 @@ export function BondScreener() {
         </Link>
       </header>
 
-      <label className="flex flex-col gap-1.5 rounded-[20px] border border-[#232721] bg-[#151714] px-[18px] py-4 focus-within:border-[#C6F24E]">
-        <span className="text-[13px] font-medium text-[#8D9388]">{t("bonds.m.amount", "Сколько вложить")}</span>
-        <span className="flex items-baseline gap-1.5">
-          <input
-            type="text"
-            inputMode="numeric"
-            value={amountText}
-            onChange={(e) => setAmountText(e.target.value)}
-            onBlur={() => amount > 0 && setAmountText(fmtNum(amount, 0))}
-            className="min-w-0 flex-1 bg-transparent p-0 text-[30px] font-bold tracking-[-0.02em] text-[#F1F3EE] outline-none"
-          />
-          <span className="text-[22px] font-semibold text-[#8D9388]">₽</span>
-        </span>
-      </label>
+<BondTabs />
 
       <section aria-label={t("bonds.strategy", "Стратегия")}>
         <h2 className="m-0 mb-2.5 text-[15px] font-bold">{t("bonds.strategy", "Стратегия")}</h2>
@@ -315,6 +308,27 @@ export function BondScreener() {
           })}
         </div>
       </section>
+
+      {mode === "once" && (
+      <>
+      <section aria-label={t("bonds.params", "Параметры")} className="flex flex-col gap-3">
+        <h2 className="m-0 text-[17px] font-bold">{t("bonds.params", "Параметры")}</h2>
+        {modeSwitch}
+      </section>
+      <label className="flex flex-col gap-1.5 rounded-[20px] border border-[#232721] bg-[#151714] px-[18px] py-4 focus-within:border-[#C6F24E]">
+        <span className="text-[13px] font-medium text-[#8D9388]">{t("bonds.m.amount", "Сколько вложить")}</span>
+        <span className="flex items-baseline gap-1.5">
+          <input
+            type="text"
+            inputMode="numeric"
+            value={amountText}
+            onChange={(e) => setAmountText(e.target.value)}
+            onBlur={() => amount > 0 && setAmountText(fmtNum(amount, 0))}
+            className="min-w-0 flex-1 bg-transparent p-0 text-[30px] font-bold tracking-[-0.02em] text-[#F1F3EE] outline-none"
+          />
+          <span className="text-[22px] font-semibold text-[#8D9388]">₽</span>
+        </span>
+      </label>
 
       <section aria-label={t("bonds.horizon", "Горизонт инвестирования")}>
         <h2 className="m-0 mb-2.5 text-[15px] font-bold">{t("bonds.m.horizon", "Горизонт")}</h2>
@@ -516,6 +530,8 @@ export function BondScreener() {
 
       {comparison}
       {disclaimer}
+      </>
+      )}
     </div>
   );
 
@@ -536,6 +552,7 @@ export function BondScreener() {
           {t("bonds.how", "Как работают стратегии")}
         </Link>
       </header>
+      <BondTabs />
 
       {/* STRATEGY PICKER */}
       <section aria-label={t("bonds.strategy", "Стратегия")} className={cn(card, "px-5 py-5 sm:px-6")}>
@@ -566,10 +583,12 @@ export function BondScreener() {
         </div>
       </section>
 
+      {mode === "once" && (
       <div className="flex flex-wrap items-start gap-5">
         {/* PARAMETERS */}
         <section aria-label={t("bonds.params", "Параметры")} className={cn(card, "flex min-w-0 flex-[1_1_300px] flex-col gap-5 px-5 py-5 sm:px-6 lg:max-w-[420px]")}>
           <h2 className="text-base font-semibold">{t("bonds.params", "Параметры")}</h2>
+          {modeSwitch}
           <label className="flex flex-col gap-2 text-[13px] font-medium text-[#C9CEC3]">
             {t("bonds.amount", "Сумма вложений")}
             <span className="flex h-12 items-center rounded-xl border border-[#2A2E27] bg-[#0E0F0E] px-4 focus-within:border-[#C6F24E]">
@@ -820,7 +839,10 @@ export function BondScreener() {
           {disclaimer}
         </div>
       </div>
+      )}
       </div>
+
+      {mode === "plan" && <PlanSetup universe={universe} failed={failed} strategy={strategy} fees={fees} modeSwitch={modeSwitch} />}
 
       {trade && (
         <AddTransactionDialog key={trade.symbol} open onOpenChange={(o) => !o && setTrade(null)} defaultType="trade" tradePreset={trade} trigger={null} />

@@ -3,8 +3,8 @@
 The bond models (see [bond-risk-model.md](bond-risk-model.md)) pick a portfolio for a lump sum. This note
 covers using them for a monthly savings plan, for example 2,000 ₽ every month for 3 years, and the auxiliary
 scripts that test such plans on market history. The test is built to answer one question: **what would a
-person who started this plan on a given date actually have had at the end of the horizon they chose?** None
-of this is part of the app yet; the design mockups are in the Plutus design canvas ("План покупок облигаций").
+person who started this plan on a given date actually have had at the end of the horizon they chose?** The
+plan itself is in the app (section 5); the design mockups are in the Plutus design canvas ("План покупок облигаций").
 
 | Piece | File |
 |---|---|
@@ -126,18 +126,35 @@ report in `share/`.
 * **Coupons of floaters and linkers** come from today's bondization data. They are used only to pay coupons;
   the model sees only the coupon in force on the day.
 
-## 5. Towards an in-app plan
+## 5. The plan in the app
 
-The design canvas has the flow: the "Облигации" menu item opens a sub-menu (Подбор · План покупок ·
-Стратегии · Проверка на истории); the first question on "Подбор" is "Разово или по плану"; the plan screen
-shows this month's order with "Куплено" marks, the start-day forecast and the next months on a frozen market;
-the overview gets a plan widget; every "проверка на истории" link opens the report.
+The savings plan is in the app (design: the "План покупок облигаций" row of the Plutus design canvas).
 
-For a real feature:
+| Piece | File |
+|---|---|
+| Plan logic: monthly order, start-day forecast, carry-over, history lookup | `frontend/lib/bond-plan.ts` |
+| History table for the app (generated from `results.json`) | `frontend/lib/bond-plan-history.ts`, `frontend/scripts/bond-plan-history.cjs` |
+| "По плану" on the picker: settings, forecast, first purchase, history, "Создать план" | `frontend/components/bonds/plan-setup.tsx` |
+| Plan screen `/bonds/plan` | `frontend/components/bonds/bond-plan-view.tsx` |
+| Section tabs, the one-time / by-plan switch, history card | `frontend/components/bonds/plan-ui.tsx` |
+| Overview widget | `frontend/components/bonds/plan-widget.tsx` |
+| Tests | `frontend/tests/bond-plan.test.cjs` |
 
-* **Store the plan.** Monthly amount, day, horizon, level, model and strategy per user. Each month, rebuild the
-  target on the live universe and the user's actual holdings; the buying step needs only `cash`,
-  `lots[{kind, issuer, until, qty, mark}]` and the basket, so it can move to `lib/` as is.
-* **Read holdings.** Use the user's existing bond positions as the starting `lots`.
-* **Show the history check next to the forecast**, for the user's own model and horizon, including the worst
-  start, rather than a single line.
+* **Flow.** "Облигации" in the sidebar opens a sub-menu (Подбор · План покупок · Стратегии); the same tabs sit
+  under the page title, as pills on the phone. On "Подбор" the strategy comes first; the settings card starts
+  with "Как будете вкладывать": Разово (the old picker) or По плану. `/bonds?mode=plan` opens the plan mode.
+* **Storage.** One plan per user in the account preferences (`plutus-bond-plan`, kept on the server like the
+  other preferences). The plan stores its settings, the start-day forecast and one record per month: the
+  order fixed on the day the month was first opened, the money for it, and what was marked bought.
+* **Buying.** The same rule as the backtest (`orderFor` matches `accumulate.cjs` in the tests): an empty plan
+  buys the model's basket as shown; later months top up toward the target for the whole plan. The order can
+  be recalculated at today's prices, and coupons or redemptions can be added to the contribution, while
+  nothing in the month is bought. "Купить" opens the trade dialog with the quantity filled in and marks the
+  line at the real price; the checkbox marks it without a trade.
+* **Honest numbers.** The plan screen compares the plan's bonds at market plus leftover cash with the
+  start-day forecast for the contributions actually made. The history card shows the backtest result for the
+  user's model, level and horizon at the nearer tested amount (2,000 or 20,000 ₽), with the worst start. When
+  the start-day yield is 10% or more, a warning explains that the forecast was too high in most high-rate
+  starts. Only the ladder was tested; other strategies say so.
+* **Not done.** The plan does not read existing bond positions, does not track coupons automatically (they
+  can be added to a month's contribution), and sends no reminders.
