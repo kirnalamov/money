@@ -1,5 +1,6 @@
 "use client";
 
+import { BondPlanWidget } from "@/components/bonds/plan-widget";
 import { useMemo, useState } from "react";
 import { changeTone, TONE_COLOR } from "@/lib/tone";
 import type { DateRange } from "react-day-picker";
@@ -382,6 +383,8 @@ export default function OverviewPage() {
               </div>
             </section>
           )}
+
+          <BondPlanWidget className="rounded-[22px] border border-[#232721] bg-[#151714] p-[18px]" titleClass="m-0 text-[17px] font-bold" />
 
           {/* итог месяца */}
           <section aria-label={t("overview.month_result", "Итог месяца")} className="rounded-[22px] border border-[#232721] bg-[#151714] p-[18px]">
@@ -801,6 +804,8 @@ export default function OverviewPage() {
                 })}
               </div>
             </section>
+
+            <BondPlanWidget className={cardCls} titleClass={h2Cls} />
           </div>
         </div>
         </div>
