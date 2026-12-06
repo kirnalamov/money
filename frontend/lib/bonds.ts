@@ -280,7 +280,7 @@ const couponOf = (b: MarketBond) => b.coupon_value || ((b.coupon_pct ?? 0) / 100
 const DEFAULT_INFLATION = 5;
 
 /** Половина спреда спроса/предложения, % — издержка исполнения при покупке по рынку. */
-function halfSpreadPct(b: MarketBond): number {
+export function halfSpreadPct(b: MarketBond): number {
   if (b.bid_ask_pct != null && b.bid_ask_pct > 0) return Math.min(b.bid_ask_pct / 2, 2);
   if (b.kind === "ofz") return 0.03;
   const n = b.num_trades ?? 0;

@@ -48,7 +48,13 @@ function release() {
 async function iss(url) {
   const key = url.replace(/[^a-z0-9]+/gi, '_').slice(-180);
   const file = path.join(CACHE, `${key}.json`);
-  if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (fs.existsSync(file)) {
+    try {
+      return JSON.parse(fs.readFileSync(file, 'utf8'));
+    } catch {
+      // недописанный файл от параллельного процесса — скачаем заново
+    }
+  }
   await slot();
   try {
     for (let attempt = 0; ; attempt++) {
@@ -56,7 +62,10 @@ async function iss(url) {
         const r = await fetch(url);
         if (!r.ok) throw new Error(`${r.status} ${url}`);
         const j = await r.json();
-        fs.writeFileSync(file, JSON.stringify(j));
+        // атомарно: параллельные прогоны читают тот же кэш
+        const tmp = `${file}.${process.pid}.tmp`;
+        fs.writeFileSync(tmp, JSON.stringify(j));
+        fs.renameSync(tmp, file);
         return j;
       } catch (e) {
         if (attempt >= 4) throw e;
@@ -198,7 +207,10 @@ async function universeOn(target) {
           const iss = stem(b.name);
           Object.assign(b, { rating, pd, risk: ['AAA', 'AA', 'A'].includes(rating) ? 'moderate' : 'high', issuer_id: `n:${iss.toLowerCase()}`, issuer: iss });
         }
-        b._coupons = bz.coupons.map((c) => ({ date: c.coupondate, value: c.value }));
+        // будущие суммы купонов — только для оценки результата, модель их не видит
+        b._coupons = bz.coupons.map((c) => ({ date: c.coupondate, value: c.value, prc: c.valueprc }));
+        // дата начала размещения (начало первого купонного периода) — для налоговых льгот до 2021 года
+        b._issue = bz.coupons.reduce((m, c) => (c.startdate && (!m || c.startdate < m) ? c.startdate : m), null);
         bonds.push(b);
       })
     );

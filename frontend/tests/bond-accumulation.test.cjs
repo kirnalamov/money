@@ -111,4 +111,58 @@ for (const cfg of [{ model: 'current', risk: 'bal' }, { model: 'risk', level: 4 
   assert.ok(invested > 0.8 * 120_000, `${cfg.model}: most of the money is invested (${Math.round(invested)})`);
 }
 
+// ── 5. Пустой портфель покупает подборку как есть ──
+{
+  const pf = { cash: 5000, lots: [] };
+  const b = { picks: [{ ...pick('OFZ1', 0.5, 1000, 3000), qty: 3 }, { ...pick('OFZ2', 1.5, 900, 1800), qty: 2 }, { ...pick('CORP', 2.5, 1010, 0), qty: 0 }] };
+  const bought = A.buyBasket(pf, b, uni, D0);
+  assert.deepEqual(bought.map((l) => [l.secid, l.qty]), [['OFZ1', 3], ['OFZ2', 2]], 'same papers and quantities as the basket, zero-qty picks skipped');
+  near(pf.cash, 200, 1e-9, 'cash after buying the basket');
+  const poor = { cash: 2500, lots: [] };
+  assert.deepEqual(A.buyBasket(poor, b, uni, D0).map((l) => l.secid), ['OFZ2'], 'a pick that does not fit the cash is skipped, the next one is bought');
+}
+
+// ── 6. НДФЛ с купона по правилам своего года ──
+{
+  const ofz = { kind: 'ofz', issue: '2015-03-01' };
+  const corpNew = { kind: 'corp', issue: '2018-02-01' };
+  const corpOld = { kind: 'corp', issue: '2016-05-01' };
+  near(A.couponTax(ofz, { date: '2021-03-01', prc: 7 }, 35), 35 * 0.13, 1e-9, 'from 2021 every coupon is taxed 13%');
+  assert.equal(A.couponTax(ofz, { date: '2020-06-01', prc: 7 }, 35), 0, 'OFZ coupons before 2021 are exempt');
+  assert.equal(A.couponTax(corpNew, { date: '2019-03-01', prc: 9 }, 45), 0, 'post-2017 corporate coupon within key rate + 5 pp is exempt');
+  // 2019-03-01: ключевая 7,75% → порог 12,75%; купон 15% → 35% с доли (15 − 12,75) / 15
+  near(A.couponTax(corpNew, { date: '2019-03-01', prc: 15 }, 75), 75 * (2.25 / 15) * 0.35, 1e-9, 'excess over key rate + 5 pp taxed 35%');
+  near(A.couponTax(corpOld, { date: '2019-03-01', prc: 9 }, 45), 45 * 0.13, 1e-9, 'corporates issued before 2017 pay 13%');
+  near(A.couponTax({ kind: 'corp', issue: null }, { date: '2019-03-01', prc: 9 }, 45), 45 * 0.13, 1e-9, 'unknown issue date → taxed (conservative)');
+  assert.equal(A.couponTax(ofz, { date: '2022-03-01', prc: 7 }, -3), 0, 'first coupon below accrued paid → no tax');
+  assert.equal(A.keyRateOn('2017-01-10'), 10);
+  assert.equal(A.keyRateOn('2019-12-16'), 6.25);
+  assert.equal(A.keyRateOn('2020-12-31'), 4.25);
+}
+
+// ── 7. ЛДВ: куплено с 2014 года и держали больше 3 лет ──
+assert.equal(A.ldv('2018-03-15', '2021-03-16'), true, 'held over 3 years');
+assert.equal(A.ldv('2018-03-15', '2021-03-15'), false, 'exactly 3 years is not over 3');
+assert.equal(A.ldv('2013-06-01', '2020-01-01'), false, 'bought before 2014 → no LDV');
+
+// ── 8. Графики отчёта: SVG без NaN на краевых данных ──
+{
+  const G = require('../scripts/lib/acc-charts.cjs');
+  for (const theme of ['light', 'dark']) {
+    const T = G.THEMES[theme];
+    const months = Array.from({ length: 13 }, (_, i) => ({ date: `2021-${String((i % 12) + 1).padStart(2, '0')}-15`, contrib: 2000 * Math.min(i + 1, 12), mtm: 2000 * Math.min(i + 1, 12) - 50, fc: 2000 * Math.min(i + 1, 12) + 30 * i }));
+    const svgs = [
+      G.runChart({ months, net: 23900, forecast: 24400 }, { W: 700, H: 300, T }),
+      G.runChart({ months: months.slice(0, 2), net: 4000, forecast: 4000 }, { W: 360, H: 240, T }),
+      G.stripChart([{ label: 'a', fam: 1, med: 0, vals: [{ v: 0 }] }], { W: 400, T }),
+      G.timeChart([{ label: 'a', hl: true, pts: [{ s: '2014-01', v: -1 }, { s: '2014-04', v: 2 }] }], ['2014-01', '2014-04'], { W: 600, H: 300, T }),
+      G.heatmap(['a'], ['1 год', '2 года'], [[{ v: -3, label: '−3%' }, null]], { W: 500, T, lim: 4 }),
+      G.hbars([{ label: 'a', v: 0, fam: 0 }, { label: 'b', v: 50, fam: 1 }], { W: 400, T, max: 100 }),
+    ];
+    for (const s of svgs) assert.ok(s.startsWith('<svg') && s.endsWith('</svg>') && !/NaN|undefined|Infinity/.test(s), `${theme}: clean SVG`);
+  }
+  assert.equal(G.ymLong('2015-01'), 'янв 2015');
+  assert.equal(G.pct(-4.94, true), '−4,9%');
+}
+
 console.log('bond-accumulation: all checks passed');
