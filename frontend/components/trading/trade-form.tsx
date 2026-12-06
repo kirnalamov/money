@@ -27,6 +27,10 @@ export interface TradePreset {
   symbol?: string;
   hint?: PriceHint;
   asset_class?: "stock" | "etf" | "bond" | "crypto" | "cash";
+  /** количество по умолчанию (например, из плана покупок) */
+  quantity?: number;
+  /** вызывается после проведённой сделки: шт., цена, НКД за штуку и комиссия */
+  onSaved?: (deal: { qty: number; price: number; accrued: number; commission: number }) => void;
 }
 
 export function TradeForm({ onClose, preset }: { onClose: () => void; preset?: TradePreset }) {
@@ -37,7 +41,7 @@ export function TradeForm({ onClose, preset }: { onClose: () => void; preset?: T
   const [side, setSide] = useState<Side>(preset?.side ?? "buy");
   const [ticker, setTicker] = useState<TickerInfo | null>(null);
   const [mode, setMode] = useState<Mode>("qty");
-  const [qtyText, setQtyText] = useState("");
+  const [qtyText, setQtyText] = useState(preset?.quantity ? String(preset.quantity) : "");
   const [sumText, setSumText] = useState("");
   const [priceText, setPriceText] = useState("");
   const [brokerageId, setBrokerageId] = useState<number | null>(preset?.accountId ?? null);
@@ -148,6 +152,7 @@ export function TradeForm({ onClose, preset }: { onClose: () => void; preset?: T
       } catch (journalError) {
         console.warn("Trade journal entry was not saved", journalError);
       }
+      if (side === "buy") presetRef.current?.onSaved?.({ qty, price, accrued: ticker.accrued ?? 0, commission });
       setDone([
         `${fmtNum(qty, 4)} ${t("dialogs.pcs", "шт")} × ${fmtMoney(price, ticker.currency)}`,
         `${t("dialogs.trade_commission", "Комиссия")} ${fmtMoney(commission, ticker.currency)}`,

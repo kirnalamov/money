@@ -1,5 +1,6 @@
 "use client";
 
+import { BondTabs } from "@/components/bonds/plan-ui";
 import { useState } from "react";
 import Link from "next/link";
 import { useTranslation } from "react-i18next";
@@ -70,6 +71,7 @@ export function BondStrategies() {
         </Link>
         <h1 className="m-0 min-w-0 flex-1 truncate text-[19px] font-bold">{t("more.strategies", "Стратегии облигаций")}</h1>
       </header>
+      <BondTabs />
 
       <section aria-label={t("bonds.chooser", "Какую стратегию выбрать")}>
         <h2 className="m-0 mb-2.5 text-[15px] font-bold">{t("bonds.what_matters", "Что для вас важнее?")}</h2>
@@ -223,6 +225,7 @@ export function BondStrategies() {
           <ArrowRight className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
         </Link>
       </header>
+      <BondTabs />
 
       <section aria-label={t("bonds.chooser", "Какую стратегию выбрать")} className={cn(card, "flex flex-col gap-3.5 px-5 py-5 sm:px-6")}>
         <h2 className="text-base font-semibold">{t("bonds.what_matters", "Что для вас важнее?")}</h2>

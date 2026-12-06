@@ -1,6 +1,8 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
+import { useBondPlan } from "@/components/bonds/plan-ui";
 import { NotificationBell } from "@/components/layout/notification-bell";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
@@ -23,6 +25,7 @@ export function Sidebar() {
   const pathname = usePathname();
   const { t } = useTranslation();
   const { user, isAuthenticated } = useAuth();
+  const { plan } = useBondPlan();
 
   const navItems = [
     { name: t("common.overview"), href: "/", icon: LayoutGrid },
@@ -36,6 +39,12 @@ export function Sidebar() {
     { name: t("common.settings"), href: "/settings", icon: SlidersHorizontal },
   ];
 
+
+  const bondSub = [
+    { name: t("bondPlan.tab_pick", "Подбор"), href: "/bonds", badge: null as string | null },
+    { name: t("bondPlan.tab_plan", "План покупок"), href: "/bonds/plan", badge: plan ? null : t("bondPlan.badge_new", "Новое") },
+    { name: t("bondPlan.tab_strategies", "Стратегии"), href: "/bonds/strategies", badge: null },
+  ];
 
   const initial = (user?.full_name || user?.username || "U").charAt(0).toUpperCase();
 
@@ -58,9 +67,10 @@ export function Sidebar() {
           <div className="flex flex-col gap-0.5">
             {navItems.map((item) => {
               const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(`${item.href}/`));
+              const sub = item.href === "/bonds" && isActive ? bondSub : null;
               return (
+                <Fragment key={item.href}>
                 <Link
-                  key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
                   className={cn(
@@ -78,6 +88,25 @@ export function Sidebar() {
                   />
                   <span>{item.name}</span>
                 </Link>
+                {sub && (
+                  <div className="mb-1.5 ml-[21px] mt-0.5 flex flex-col gap-0.5 border-l border-[#2A2E27] pl-3">
+                    {sub.map((s) => (
+                      <Link
+                        key={s.href}
+                        href={s.href}
+                        aria-current={pathname === s.href ? "page" : undefined}
+                        className={cn(
+                          "flex items-center justify-between gap-2 rounded-lg px-2.5 py-[7px] text-[13.5px] no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#C6F24E]",
+                          pathname === s.href ? "font-semibold text-[#F1F3EE]" : "font-medium text-[#A2A89C] hover:text-[#F1F3EE]"
+                        )}
+                      >
+                        <span className="truncate">{s.name}</span>
+                        {s.badge && <span className="flex-none rounded-full bg-[rgba(198,242,78,0.14)] px-[7px] py-0.5 text-[11px] font-bold text-[#C6F24E]">{s.badge}</span>}
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                </Fragment>
               );
             })}
           </div>
