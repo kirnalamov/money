@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>План накопления облигаций на истории</title>
+<base href="/bonds-history/">
+<meta name="description" content="4 800 запусков плана накопления облигаций на истории МосБиржи 2014–2026: 8 моделей подбора, сроки 1–10 лет, прогноз дня старта против итога после продажи и НДФЛ.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Прогноз сбывается примерно в половине случаев — проверка плана облигаций на истории">
+<meta property="og:description" content="4 800 запусков плана накопления облигаций на истории МосБиржи 2014–2026: 8 моделей подбора, сроки 1–10 лет, прогноз дня старта против итога после продажи и НДФЛ.">
+<meta property="og:image" content="/bonds-history/share/card-main.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: газетная графика о деньгах — вывод в заголовке, цифры и честные минусы рядом.
+   IDEA: выписка брокера, сверенная с обещанием: прогноз дня старта против того, что осталось после продажи и налога.
+   PICTURE: линия портфеля против пунктира прогноза для выбранного старта; рядом — все 8 моделей на тех же датах.
+   COLOUR and TYPE: тёмная Plutus (#0E0F0E, салатовый акцент для управления), графики — проверенная палитра; Inter.
+   LAYOUT: выбор плана наверху, затем один запуск, затем сравнение моделей, минусы, картинки и методика. */
+:root{color-scheme:light dark;--bg:light-dark(#F4F5F1,#0E0F0E);--card:light-dark(#ffffff,#151714);--line:light-dark(#E2E5DD,#232721);
+--ink:light-dark(#171915,#F1F3EE);--ink2:light-dark(#5E6459,#A2A89C);--acc:light-dark(#3F6B00,#C6F24E);--accbg:light-dark(#E9F7C7,rgba(198,242,78,.12));
+--warn:light-dark(#8A5A00,#FBBF24);--warnbg:light-dark(#FFF4D6,rgba(251,191,36,.10));--neg:light-dark(#B42324,#F87171);--pos:light-dark(#0F6A1D,#6EE7A0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header.top{padding-top:40px;padding-bottom:18px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;letter-spacing:-0.02em;margin:0 0 12px;text-wrap:balance;max-width:980px}
+h2{font-size:24px;line-height:1.15;margin:0 0 6px;letter-spacing:-0.01em;text-wrap:balance}
+h3{font-size:17px;margin:0 0 4px}
+.lead{font-size:17px;color:var(--ink2);max-width:860px;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:22px 0 0}
+.k{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.k .v{font-size:clamp(26px,3vw,34px);font-weight:700;letter-spacing:-0.02em;line-height:1.1}
+.k .l{font-size:13.5px;color:var(--ink2)}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.ctr{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:12px 0}
+.grp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.grp>span{font-size:13px;color:var(--ink2)}
+.seg{display:inline-flex;flex-wrap:wrap;gap:2px;padding:3px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.seg button{font:inherit;font-size:14px;min-height:38px;border:0;background:transparent;color:var(--ink2);padding:0 12px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--accbg);color:var(--ink);font-weight:700;box-shadow:inset 0 0 0 1.5px var(--acc)}
+select{font:inherit;font-size:16px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.nb{font:inherit;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;font-size:18px}
+.nb:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+section.band{padding:34px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px}
+.two{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative}.fig svg{display:block;width:100%;height:auto}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;color:var(--ink2);margin:6px 0 8px}.lg span{display:inline-flex;align-items:center;gap:7px}.lg i{display:inline-block}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.t{border-top:1px solid var(--line);padding-top:8px}.t .l{font-size:13px;color:var(--ink2)}.t .v{font-size:21px;font-weight:700;white-space:nowrap}.t .d{font-size:12.5px;color:var(--ink2)}
+.say{font-size:16px;margin:4px 0 10px;max-width:860px}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px 10px;border-top:1px solid var(--line);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}th{font-size:12.5px;color:var(--ink2);font-weight:600}
+tr.hl td{background:var(--accbg);font-weight:600}
+tbody tr{cursor:pointer}
+.scroll{overflow-x:auto}
+.note{font-size:13.5px;color:var(--ink2)}
+.flist{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-top:14px}
+.fi{background:var(--warnbg);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);border-radius:16px;padding:16px 18px}
+.fi h3{color:var(--ink)}.fi h3::before{content:"⚠ ";color:var(--warn)}.fi p{margin:0;font-size:15px}
+.ev{display:flex;flex-wrap:wrap;gap:4px 12px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-top:12px}
+.gi{margin:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.gi img{display:block;width:100%;height:auto;background:#0E0F0E}
+.gi figcaption{padding:8px 12px;font-size:13px;color:var(--ink2)}.gi figcaption span{white-space:nowrap}
+.meth{columns:2 360px;column-gap:28px;font-size:15px}.meth li{margin:0 0 8px;break-inside:avoid}
+.tip{position:fixed;z-index:20;pointer-events:none;display:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:0 8px 28px rgba(0,0,0,.25);max-width:280px}
+.tip div:first-child{color:var(--ink2);font-size:12.5px}
+.load{padding:30px 0;color:var(--ink2)}
+footer{padding:30px 0 50px;font-size:13px;color:var(--ink2)}
+.app{display:inline-flex;align-items:center;min-height:32px;margin-bottom:10px;color:var(--acc);font-weight:600;font-size:14px;text-decoration:none}.app:hover{text-decoration:underline}
+details summary{cursor:pointer;color:var(--ink2);font-size:14px;margin-top:8px;min-height:32px}
+@media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.t .v{font-size:18px}.ctr{gap:10px}}
+</style>
+</head>
+<body>
+<header class="top w">
+<a class="app" href="/bonds/plan">← План покупок в Plutus</a>
+<h1>Прогноз сбывается примерно в половине случаев — но ни один из 4 800 планов не закончился ниже внесённого</h1>
+<p class="lead">Мы прогнали план накопления облигаций по истории Московской биржи: 4 800 запусков — 8 моделей подбора, сроки от 1 до 10 лет, три плана взносов и 48 дат старта (раз в квартал). Каждый запуск идёт ровно столько, сколько выбран срок, а в конце бумаги продаются по рынку и платится НДФЛ — как у человека, который в этот день забирает деньги. Ниже можно выбрать свою дату старта и сравнить модели; минусы собраны отдельно.</p>
+<div class="kpis">
+<div class="k"><div class="v">55%</div><div class="l">стартов не хуже прогноза · 2 000 ₽ × 3 года, риск-модель 3</div></div>
+<div class="k"><div class="v">+0,3%</div><div class="l">медиана итога к прогнозу дня старта</div></div>
+<div class="k"><div class="v neg">−5,4%</div><div class="l">худший старт: январь 2015</div></div>
+<div class="k"><div class="v neg">9%</div><div class="l">не хуже прогноза, если на старте ставки были высокими (сроки от 5 лет)</div></div>
+<div class="k"><div class="v">0</div><div class="l">из 4 800 запусков закончились ниже внесённого</div></div>
+</div>
+</header>
+
+<div class="bar"><div class="w ctr" role="group" aria-label="Что показать">
+<div class="grp"><span>План</span><div class="seg" id="cPlan"></div></div>
+<div class="grp"><span>Срок, лет</span><div class="seg" id="cH"></div></div>
+<div class="grp"><span>Модель</span><select id="cCfg" aria-label="Модель"></select></div>
+<div class="grp"><span>Старт</span><button class="nb" id="sPrev" aria-label="Раньше">‹</button><select id="cS" aria-label="Дата старта"></select><button class="nb" id="sNext" aria-label="Позже">›</button></div>
+</div></div>
+
+<main class="w">
+<div class="load" id="load">Загружаем запуски…</div>
+<section class="band" id="run" hidden>
+<h2 id="runTitle"></h2>
+<p class="say" id="runSay"></p>
+<div class="two">
+<div class="card"><h3>Сколько сверх внесённого: прогноз и факт</h3><div class="lg"><span><i style="width:18px;height:2px;background:var(--ink2)"></i>Ноль — внесённые деньги</span><span><i id="lgF" style="width:18px;border-top:2px dashed"></i>Прогноз дня старта</span><span><i id="lgP" style="width:18px;height:2px"></i>Портфель по рынку (бумаги + деньги)</span><span><i id="lgN" style="width:10px;height:10px;border-radius:50%"></i>Итог после продажи и НДФЛ</span></div>
+<div class="fig" id="runFig"></div>
+<details><summary>Таблица по месяцам</summary><div class="scroll" id="runTable"></div></details></div>
+<div class="card"><div class="tiles" id="runTiles"></div><div id="runDef"></div></div>
+</div>
+</section>
+
+<section class="band" id="cmp" hidden>
+<h2 id="cmpTitle"></h2>
+<p class="note">Каждая строка — модель, точка — одна дата старта, штрих — медиана. Справа от вертикали — итог лучше прогноза дня старта. Нажмите точку или строку таблицы, чтобы открыть этот запуск.</p>
+<div class="card"><div class="lg"><span><i style="width:10px;height:10px;border-radius:50%" id="lgC"></i>Текущая модель</span><span><i style="width:10px;height:10px;border-radius:50%" id="lgR"></i>Риск-модель</span></div><div class="fig" id="stripFig"></div>
+<div class="scroll"><table id="cmpTable"></table></div></div>
+</section>
+
+<section class="band" id="tl" hidden>
+<h2 id="tlTitle"></h2>
+<p class="note">По горизонтали — дата старта. Выбранная модель — цветом, остальные семь — серым. Видно, в какие годы прогноз сбывался, а в какие нет.</p>
+<div class="card"><div class="fig" id="timeFig"></div></div>
+</section>
+
+<section class="band" id="hm" hidden>
+<h2 id="hmTitle"></h2>
+<p class="note">Медиана по всем датам старта. Пустая клетка — срок длиннее, чем позволяют данные.</p>
+<div class="card"><div class="fig" id="heatFig"></div></div>
+</section>
+
+<section class="band">
+<h2>Слабые места — честно</h2>
+<p class="note">Посчитано по тем же запускам. Это не повод отказаться от плана, но повод не обещать больше, чем модель может.</p>
+<div class="flist"><div class="fi"><h3>Прогноз переносит сегодняшнюю ставку на все будущие взносы.</h3><p>Для плана по месяцам приложение показывает доходность дня старта, будто и через пять лет взносы будут покупать облигации так же выгодно. Когда ставки потом падают, прогноз не сбывается: на сроках от 5 лет при самой высокой трети стартовых доходностей (медиана 9,2%) итог в медиане −5,7% к прогнозу и не хуже прогноза лишь в 9% запусков; при самой низкой трети (6,0%) — +6,9% и 85%. Худший случай: Риск-модель 2, 2 000 ₽ в месяц на 10 лет со старта январь 2015 — прогноз 13,5% годовых, факт 7,2%, итог −28,6% к прогнозу. Это не ошибка подбора, а слабое место самого прогноза — его стоит показывать диапазоном.</p></div><div class="fi"><h3>Год — слишком короткий срок, чтобы верить прогнозу.</h3><p>На 1 год итог оказался хуже прогноза дня старта в 63% запусков (все модели и планы). На 3 года — в 39%, на 5 лет — в 48%. Причина — в конце срока бумаги продаются по рынку: если ставки выросли, цена ниже, а купонов за год накопилось мало. Худший годовой запуск: Текущая: Надёжный, 300 000 ₽ разово, старт январь 2016: −7,1% к прогнозу.</p></div><div class="fi"><h3>По пути портфель бывает ниже внесённого.</h3><p>Самая глубокая просадка: Риск-модель 1, 300 000 ₽ разово, старт июль 2014 — в худший месяц на 17,5% меньше внесённого. В приложении это будет видно как «ниже прогноза»; продавать в такой момент — значит зафиксировать убыток.</p></div><div class="fi"><h3>Риск-модель осторожнее, но не доходнее.</h3><p>На 20 000 ₽ в месяц и сроках от 3 лет больше всех заработала текущая модель «Доходный»: медианно 8,8% годовых. Но дефолт хотя бы одной бумаги был в 72% её запусков и забрал 2,3% внесённого. Риск-модель 5 — 7,5% годовых, дефолты в 55%, потери 0,8%; риск-модель 1 — 7,3% и 1%. Уровни 1–4 зарабатывали почти как портфель из одних ОФЗ: риск, который они берут, на этой истории почти не окупался.</p></div><div class="fi"><h3>Маленькие суммы почти целиком уходят в ОФЗ.</h3><p>При 2 000 ₽ в месяц медианная доля корпоративных облигаций у риск-модели 3 — 2%, при 20 000 ₽ — 9%. Часть взносов ждёт следующего месяца на счёте без дохода (в проверке — 0%).</p></div><div class="fi"><h3>Налоги и издержки съедают заметную часть дохода.</h3><p>В плане 2 000 ₽ × 3 года (риск-модель 3) НДФЛ, комиссия брокера и спред забрали медианно 11% заработанного до налогов.</p></div><div class="fi"><h3>На 2 000 ₽ в месяц модели почти не различаются.</h3><p>План 2 000 ₽ × 3 года: медиана итога к прогнозу у всех восьми моделей — от +0,3% до +0,4%, не хуже прогноза — в 53%–57% стартов. Выбор модели начинает что-то менять с десятков тысяч в месяц.</p></div></div>
+</section>
+
+<section class="band" id="share">
+<h2>Карточки для соцсетей</h2>
+<p class="note">1200×630, тёмные. Нажмите, чтобы открыть PNG в полном размере.</p>
+<div class="gal"><figure class="gi card"><a href="share/card-main.png" target="_blank" rel="noopener"><img src="share/card-main.png" alt="Проверка на истории · 2 000 ₽ в месяц на 3 года: 55% стартов закончились не хуже прогноза дня старта (22 из 40, риск-модель, уровень 3)" loading="lazy" width="1200" height="630"></a><figcaption>Проверка на истории · 2 000 ₽ в месяц на 3 года · <a href="share/card-main.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi card"><a href="share/card-models.png" target="_blank" rel="noopener"><img src="share/card-models.png" alt="Все 8 моделей · 20 000 ₽ в месяц, сроки от 3 лет: 8,8% годовых у «Текущая: Доходный» — больше всех, но дефолт был в 72% запусков. Риск-модель 5: 7,5% и 55%" loading="lazy" width="1200" height="630"></a><figcaption>Все 8 моделей · 20 000 ₽ в месяц, сроки от 3 лет · <a href="share/card-models.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi card"><a href="share/card-issue-carry.png" target="_blank" rel="noopener"><img src="share/card-issue-carry.png" alt="Минус: прогноз верит, что ставки не изменятся: −6,3 п.п. разница между фактической и обещанной доходностью в худшем плане: 7,2% вместо 13,5% годовых (2 000 ₽ в месяц, 10 лет с января 2015)" loading="lazy" width="1200" height="630"></a><figcaption>Минус · <a href="share/card-issue-carry.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi card"><a href="share/card-issue-1y.png" target="_blank" rel="noopener"><img src="share/card-issue-1y.png" alt="Минус, который мы не прячем: 63% запусков на 1 год закончились хуже прогноза: за год рост ставок не успевает окупиться купонами" loading="lazy" width="1200" height="630"></a><figcaption>Минус, который мы не прячем · <a href="share/card-issue-1y.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi card"><a href="share/card-issue-dip.png" target="_blank" rel="noopener"><img src="share/card-issue-dip.png" alt="Минус: по пути бывает больно: −17,5% в худший месяц портфель стоил меньше внесённого — Риск-модель 1, 300 000 ₽ разово, старт июл 2014" loading="lazy" width="1200" height="630"></a><figcaption>Минус · <a href="share/card-issue-dip.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi card"><a href="share/card-issue-defaults.png" target="_blank" rel="noopener"><img src="share/card-issue-defaults.png" alt="Минус: дефолты: 36% запусков модели «Текущая: Доходный» поймали дефолт хотя бы одной бумаги" loading="lazy" width="1200" height="630"></a><figcaption>Минус · <a href="share/card-issue-defaults.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi card"><a href="share/card-issue-small.png" target="_blank" rel="noopener"><img src="share/card-issue-small.png" alt="Минус: маленькие суммы: 2% корпоративных облигаций в среднем в плане на 2 000 ₽ в месяц — против 9% на 20 000 ₽ (риск-модель 3)" loading="lazy" width="1200" height="630"></a><figcaption>Минус · <a href="share/card-issue-small.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure></div>
+<h2 style="margin-top:28px">Графики для исследований и постов</h2>
+<p class="note">Каждый — в светлом и тёмном варианте, 2400 px по ширине, с подписью источника.</p>
+<div class="gal"><figure class="gi"><a href="share/heat-m2000-light.png" target="_blank" rel="noopener"><img src="share/heat-m2000-light.png" alt="Модель × срок: насколько итог отличался от прогноза — 2 000 ₽ в месяц" loading="lazy" width="1200" height="820"></a><figcaption>Модель × срок: насколько итог отличался от прогноза — 2 000 ₽ в месяц · <span>светлая</span> · <a href="share/heat-m2000-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/heat-m2000-dark.png" target="_blank" rel="noopener"><img src="share/heat-m2000-dark.png" alt="Модель × срок: насколько итог отличался от прогноза — 2 000 ₽ в месяц" loading="lazy" width="1200" height="820"></a><figcaption>Модель × срок: насколько итог отличался от прогноза — 2 000 ₽ в месяц · <span>тёмная</span> · <a href="share/heat-m2000-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/heat-m20000-light.png" target="_blank" rel="noopener"><img src="share/heat-m20000-light.png" alt="Модель × срок: насколько итог отличался от прогноза — 20 000 ₽ в месяц" loading="lazy" width="1200" height="820"></a><figcaption>Модель × срок: насколько итог отличался от прогноза — 20 000 ₽ в месяц · <span>светлая</span> · <a href="share/heat-m20000-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/heat-m20000-dark.png" target="_blank" rel="noopener"><img src="share/heat-m20000-dark.png" alt="Модель × срок: насколько итог отличался от прогноза — 20 000 ₽ в месяц" loading="lazy" width="1200" height="820"></a><figcaption>Модель × срок: насколько итог отличался от прогноза — 20 000 ₽ в месяц · <span>тёмная</span> · <a href="share/heat-m20000-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/heat-o300000-light.png" target="_blank" rel="noopener"><img src="share/heat-o300000-light.png" alt="Модель × срок: насколько итог отличался от прогноза — 300 000 ₽ разово" loading="lazy" width="1200" height="820"></a><figcaption>Модель × срок: насколько итог отличался от прогноза — 300 000 ₽ разово · <span>светлая</span> · <a href="share/heat-o300000-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/heat-o300000-dark.png" target="_blank" rel="noopener"><img src="share/heat-o300000-dark.png" alt="Модель × срок: насколько итог отличался от прогноза — 300 000 ₽ разово" loading="lazy" width="1200" height="820"></a><figcaption>Модель × срок: насколько итог отличался от прогноза — 300 000 ₽ разово · <span>тёмная</span> · <a href="share/heat-o300000-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/strip-m2000-h1-light.png" target="_blank" rel="noopener"><img src="share/strip-m2000-h1-light.png" alt="1 год, 2 000 ₽ в месяц: разброс по датам старта" loading="lazy" width="1200" height="780"></a><figcaption>1 год, 2 000 ₽ в месяц: разброс по датам старта · <span>светлая</span> · <a href="share/strip-m2000-h1-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/strip-m2000-h1-dark.png" target="_blank" rel="noopener"><img src="share/strip-m2000-h1-dark.png" alt="1 год, 2 000 ₽ в месяц: разброс по датам старта" loading="lazy" width="1200" height="780"></a><figcaption>1 год, 2 000 ₽ в месяц: разброс по датам старта · <span>тёмная</span> · <a href="share/strip-m2000-h1-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/strip-m2000-h3-light.png" target="_blank" rel="noopener"><img src="share/strip-m2000-h3-light.png" alt="3 года, 2 000 ₽ в месяц: разброс по датам старта" loading="lazy" width="1200" height="780"></a><figcaption>3 года, 2 000 ₽ в месяц: разброс по датам старта · <span>светлая</span> · <a href="share/strip-m2000-h3-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/strip-m2000-h3-dark.png" target="_blank" rel="noopener"><img src="share/strip-m2000-h3-dark.png" alt="3 года, 2 000 ₽ в месяц: разброс по датам старта" loading="lazy" width="1200" height="780"></a><figcaption>3 года, 2 000 ₽ в месяц: разброс по датам старта · <span>тёмная</span> · <a href="share/strip-m2000-h3-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/strip-m2000-h5-light.png" target="_blank" rel="noopener"><img src="share/strip-m2000-h5-light.png" alt="5 лет, 2 000 ₽ в месяц: разброс по датам старта" loading="lazy" width="1200" height="780"></a><figcaption>5 лет, 2 000 ₽ в месяц: разброс по датам старта · <span>светлая</span> · <a href="share/strip-m2000-h5-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/strip-m2000-h5-dark.png" target="_blank" rel="noopener"><img src="share/strip-m2000-h5-dark.png" alt="5 лет, 2 000 ₽ в месяц: разброс по датам старта" loading="lazy" width="1200" height="780"></a><figcaption>5 лет, 2 000 ₽ в месяц: разброс по датам старта · <span>тёмная</span> · <a href="share/strip-m2000-h5-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/time-m2000-h1-light.png" target="_blank" rel="noopener"><img src="share/time-m2000-h1-light.png" alt="Итог против прогноза по дате старта — 1 год, 2 000 ₽ в месяц" loading="lazy" width="1200" height="840"></a><figcaption>Итог против прогноза по дате старта — 1 год, 2 000 ₽ в месяц · <span>светлая</span> · <a href="share/time-m2000-h1-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/time-m2000-h1-dark.png" target="_blank" rel="noopener"><img src="share/time-m2000-h1-dark.png" alt="Итог против прогноза по дате старта — 1 год, 2 000 ₽ в месяц" loading="lazy" width="1200" height="840"></a><figcaption>Итог против прогноза по дате старта — 1 год, 2 000 ₽ в месяц · <span>тёмная</span> · <a href="share/time-m2000-h1-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/time-m2000-h3-light.png" target="_blank" rel="noopener"><img src="share/time-m2000-h3-light.png" alt="Итог против прогноза по дате старта — 3 года, 2 000 ₽ в месяц" loading="lazy" width="1200" height="840"></a><figcaption>Итог против прогноза по дате старта — 3 года, 2 000 ₽ в месяц · <span>светлая</span> · <a href="share/time-m2000-h3-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/time-m2000-h3-dark.png" target="_blank" rel="noopener"><img src="share/time-m2000-h3-dark.png" alt="Итог против прогноза по дате старта — 3 года, 2 000 ₽ в месяц" loading="lazy" width="1200" height="840"></a><figcaption>Итог против прогноза по дате старта — 3 года, 2 000 ₽ в месяц · <span>тёмная</span> · <a href="share/time-m2000-h3-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/reach-m2000-h3-light.png" target="_blank" rel="noopener"><img src="share/reach-m2000-h3-light.png" alt="Как часто итог был не хуже прогноза — 3 года, 2 000 ₽ в месяц" loading="lazy" width="1200" height="676"></a><figcaption>Как часто итог был не хуже прогноза — 3 года, 2 000 ₽ в месяц · <span>светлая</span> · <a href="share/reach-m2000-h3-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/reach-m2000-h3-dark.png" target="_blank" rel="noopener"><img src="share/reach-m2000-h3-dark.png" alt="Как часто итог был не хуже прогноза — 3 года, 2 000 ₽ в месяц" loading="lazy" width="1200" height="676"></a><figcaption>Как часто итог был не хуже прогноза — 3 года, 2 000 ₽ в месяц · <span>тёмная</span> · <a href="share/reach-m2000-h3-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/xirr-m2000-light.png" target="_blank" rel="noopener"><img src="share/xirr-m2000-light.png" alt="Доходность и дефолты по моделям — 2 000 ₽ в месяц, сроки от 3 лет" loading="lazy" width="1200" height="676"></a><figcaption>Доходность и дефолты по моделям — 2 000 ₽ в месяц, сроки от 3 лет · <span>светлая</span> · <a href="share/xirr-m2000-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/xirr-m2000-dark.png" target="_blank" rel="noopener"><img src="share/xirr-m2000-dark.png" alt="Доходность и дефолты по моделям — 2 000 ₽ в месяц, сроки от 3 лет" loading="lazy" width="1200" height="676"></a><figcaption>Доходность и дефолты по моделям — 2 000 ₽ в месяц, сроки от 3 лет · <span>тёмная</span> · <a href="share/xirr-m2000-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/xirr-m20000-light.png" target="_blank" rel="noopener"><img src="share/xirr-m20000-light.png" alt="Доходность и дефолты по моделям — 20 000 ₽ в месяц, сроки от 3 лет" loading="lazy" width="1200" height="676"></a><figcaption>Доходность и дефолты по моделям — 20 000 ₽ в месяц, сроки от 3 лет · <span>светлая</span> · <a href="share/xirr-m20000-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/xirr-m20000-dark.png" target="_blank" rel="noopener"><img src="share/xirr-m20000-dark.png" alt="Доходность и дефолты по моделям — 20 000 ₽ в месяц, сроки от 3 лет" loading="lazy" width="1200" height="676"></a><figcaption>Доходность и дефолты по моделям — 20 000 ₽ в месяц, сроки от 3 лет · <span>тёмная</span> · <a href="share/xirr-m20000-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/xirr-o300000-light.png" target="_blank" rel="noopener"><img src="share/xirr-o300000-light.png" alt="Доходность и дефолты по моделям — 300 000 ₽ разово, сроки от 3 лет" loading="lazy" width="1200" height="676"></a><figcaption>Доходность и дефолты по моделям — 300 000 ₽ разово, сроки от 3 лет · <span>светлая</span> · <a href="share/xirr-o300000-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/xirr-o300000-dark.png" target="_blank" rel="noopener"><img src="share/xirr-o300000-dark.png" alt="Доходность и дефолты по моделям — 300 000 ₽ разово, сроки от 3 лет" loading="lazy" width="1200" height="676"></a><figcaption>Доходность и дефолты по моделям — 300 000 ₽ разово, сроки от 3 лет · <span>тёмная</span> · <a href="share/xirr-o300000-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/defaults-light.png" target="_blank" rel="noopener"><img src="share/defaults-light.png" alt="Как часто в портфель попадал дефолт" loading="lazy" width="1200" height="676"></a><figcaption>Как часто в портфель попадал дефолт · <span>светлая</span> · <a href="share/defaults-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/defaults-dark.png" target="_blank" rel="noopener"><img src="share/defaults-dark.png" alt="Как часто в портфель попадал дефолт" loading="lazy" width="1200" height="676"></a><figcaption>Как часто в портфель попадал дефолт · <span>тёмная</span> · <a href="share/defaults-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/run-worst-h1-light.png" target="_blank" rel="noopener"><img src="share/run-worst-h1-light.png" alt="Худший старт на 1 год: октябрь 2015, риск-модель 3, 2 000 ₽ в месяц" loading="lazy" width="1200" height="820"></a><figcaption>Худший старт на 1 год: октябрь 2015, риск-модель 3, 2 000 ₽ в месяц · <span>светлая</span> · <a href="share/run-worst-h1-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/run-worst-h1-dark.png" target="_blank" rel="noopener"><img src="share/run-worst-h1-dark.png" alt="Худший старт на 1 год: октябрь 2015, риск-модель 3, 2 000 ₽ в месяц" loading="lazy" width="1200" height="820"></a><figcaption>Худший старт на 1 год: октябрь 2015, риск-модель 3, 2 000 ₽ в месяц · <span>тёмная</span> · <a href="share/run-worst-h1-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/run-worst-h3-light.png" target="_blank" rel="noopener"><img src="share/run-worst-h3-light.png" alt="Худший старт на 3 года: январь 2015, риск-модель 3, 2 000 ₽ в месяц" loading="lazy" width="1200" height="820"></a><figcaption>Худший старт на 3 года: январь 2015, риск-модель 3, 2 000 ₽ в месяц · <span>светлая</span> · <a href="share/run-worst-h3-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/run-worst-h3-dark.png" target="_blank" rel="noopener"><img src="share/run-worst-h3-dark.png" alt="Худший старт на 3 года: январь 2015, риск-модель 3, 2 000 ₽ в месяц" loading="lazy" width="1200" height="820"></a><figcaption>Худший старт на 3 года: январь 2015, риск-модель 3, 2 000 ₽ в месяц · <span>тёмная</span> · <a href="share/run-worst-h3-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/run-deepest-dip-light.png" target="_blank" rel="noopener"><img src="share/run-deepest-dip-light.png" alt="Самая глубокая просадка по пути: Риск-модель 1, 300 000 ₽ разово, 10 лет, старт июль 2014" loading="lazy" width="1200" height="820"></a><figcaption>Самая глубокая просадка по пути: Риск-модель 1, 300 000 ₽ разово, 10 лет, старт июль 2014 · <span>светлая</span> · <a href="share/run-deepest-dip-light.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure><figure class="gi"><a href="share/run-deepest-dip-dark.png" target="_blank" rel="noopener"><img src="share/run-deepest-dip-dark.png" alt="Самая глубокая просадка по пути: Риск-модель 1, 300 000 ₽ разово, 10 лет, старт июль 2014" loading="lazy" width="1200" height="820"></a><figcaption>Самая глубокая просадка по пути: Риск-модель 1, 300 000 ₽ разово, 10 лет, старт июль 2014 · <span>тёмная</span> · <a href="share/run-deepest-dip-dark.png" target="_blank" rel="noopener">PNG ↗</a></figcaption></figure></div>
+</section>
+
+<section class="band">
+<h2>Как считали и чего проверка не знает</h2>
+<ul class="meth">
+<li><b>Тот же код, что в приложении.</b> Подборку строят те же функции, что и экран «Подбор облигаций» (текущая модель и риск-модель с теми же настройками симуляции), на рынке того дня — только из бумаг, которые тогда торговались.</li>
+<li><b>Срок — как выбран.</b> Запуск на N лет длится ровно N лет от даты старта. Каждый месяц модель пересобирает цель на оставшийся срок, мы докупаем недостающее целыми лотами и ничего не продаём до конца.</li>
+<li><b>Взнос — 15-го числа</b> (или в ближайший торговый день) по цене закрытия плюс НКД, комиссия 0,05% и половина спреда (ОФЗ 0,03%; корпоративные 0,1–0,4% в зависимости от числа сделок).</li>
+<li><b>Прогноз дня старта</b> — то, что приложение показало бы в день старта: доходность «через N лет» после НДФЛ, применённая к каждому взносу с его даты.</li>
+<li><b>Итог</b> — все бумаги проданы по закрытию последнего дня минус спред и комиссия, затем НДФЛ с прибыли (с ЛДВ для бумаг дольше 3 лет). Купоны облагаются по правилам своего года: до 2021 — льготы ОФЗ и корпоративных выпусков с 2017 года.</li>
+<li><b>Деньги на счёте не приносят дохода</b> (0%). Купоны идут в следующие покупки.</li>
+<li><b>Дефолт</b> — цена ниже 60% или торги остановились за 45+ дней до погашения при цене ниже 85%. Бумага продаётся по этой цене; реальное восстановление могло быть и выше, и ниже.</li>
+<li><b>Рейтинги в прошлом — оценка по спреду</b> к ОФЗ, а не рейтинги агентств: истории рейтингов в открытых данных нет. Это заменитель, и он может ошибаться.</li>
+<li><b>Ранние годы беднее:</b> фильтр ликвидности сегодняшний, поэтому в 2014 году в выборе около 40 бумаг, в 2019 — около 130, с 2025 — около 600.</li>
+<li><b>Не учтено:</b> инфляция (все суммы номинальные), налоговые вычеты ИИС, задержки исполнения внутри дня, частичное восстановление после дефолтов, оферты.</li>
+<li><b>Прошлые результаты не гарантируют будущих.</b> Это справочный расчёт, а не индивидуальная инвестиционная рекомендация.</li>
+</ul>
+</section>
+</main>
+<footer class="w">Plutus · проверка на истории: цены и купоны MOEX ISS, старты янв 2014 — окт 2025, данные по ноябрь 2026. Сгенерировано 2026-12-06.</footer>
+<div class="tip" id="tip" role="status"></div>
+<script>// Графики отчёта о проверке плана накопления на истории. Один код рисует SVG и для страницы отчёта
+// (вставляется в неё как есть), и для PNG-картинок, которые собирает bond-accumulation-report.cjs.
+// Метки с data-tip — подсказки при наведении на странице; в картинках они не мешают.
+(function (root) {
+  const THEMES = {
+    light: {
+      name: 'light', bg: '#ffffff', ink: '#191919', ink2: '#666666', grid: '#e7e7e7', axis: '#c2c2c2',
+      s1: '#257de0', s2: '#f47230', s3: '#00b894', mute: '#b9b9b9', contrib: '#8a8a8a',
+      neg: '#d33b3c', pos: '#1b64be', mid: '#efefef',
+    },
+    dark: {
+      name: 'dark', bg: '#151714', ink: '#F1F3EE', ink2: '#A2A89C', grid: '#2A2E27', axis: '#4A5043',
+      s1: '#338ced', s2: '#e76624', s3: '#00a888', mute: '#4A5043', contrib: '#8D9388',
+      neg: '#eb6263', pos: '#338ced', mid: '#383838',
+    },
+  };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const nf0 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+  const nf1 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const rub = (v) => nf0.format(Math.round(v)) + ' ₽';
+  const pct = (v, sign) => (sign && v > 0 ? '+' : v < 0 ? '−' : '') + nf1.format(Math.abs(v)) + '%';
+  const MON = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+  const ym = (s) => MON[Number(s.slice(5, 7)) - 1] + ' ' + s.slice(2, 4);
+  const ymLong = (s) => MON[Number(s.slice(5, 7)) - 1] + ' ' + s.slice(0, 4);
+  const short = (v) => (Math.abs(v) >= 1e6 ? nf1.format(v / 1e6) + ' млн' : Math.abs(v) >= 1e3 ? nf0.format(v / 1e3) + ' тыс.' : nf0.format(v));
+
+  /** «Красивые» деления оси. */
+  function ticks(lo, hi, n) {
+    if (!(hi - lo > 1e-9)) {
+      // все значения одинаковые — раздвигаем ось, иначе деление на ноль
+      const d = Math.abs(hi) * 0.1 || 1;
+      lo -= d;
+      hi += d;
+    }
+    const span = hi - lo;
+    const raw = span / Math.max(1, n);
+    const p = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) || 10 * p;
+    const out = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) out.push(Math.round(v * 1e6) / 1e6);
+    return { step, list: out, lo: Math.floor(lo / step) * step, hi: Math.ceil(hi / step) * step };
+  }
+  const text = (x, y, s, o = {}) =>
+    `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" fill="${o.fill}" font-size="${o.size || 12}"${o.anchor ? ` text-anchor="${o.anchor}"` : ''}${o.weight ? ` font-weight="${o.weight}"` : ''}>${esc(s)}</text>`;
+  const svgOpen = (W, H, T, label) =>
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(label)}" font-family="Inter, system-ui, -apple-system, 'Segoe UI', sans-serif" style="font-variant-numeric:tabular-nums">`;
+
+  /**
+   * Один запуск в виде «сколько сверх внесённого»: ноль — внесённые деньги, пунктир — прогноз дня старта,
+   * линия — портфель по рынку (бумаги + деньги), точка — итог после продажи и НДФЛ.
+   * d: {months: [{date, contrib, mtm, fc}], net, forecast}
+   */
+  function runChart(d, o) {
+    const { W, H, T } = o;
+    const L = W < 520 ? 52 : 72, R = W < 520 ? 74 : 132, TOP = 18, B = 30;
+    const ms = d.months;
+    const n = ms.length - 1;
+    const C0 = ms[n].contrib;
+    const g = ms.map((m) => ({ fc: m.fc - m.contrib, mtm: m.mtm - m.contrib }));
+    const netG = d.net - C0, fcG = d.forecast - C0;
+    const vals = g.flatMap((x) => [x.fc, x.mtm]).concat([netG, 0]);
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const pad = (hi - lo) * 0.08 || 1;
+    const tk = ticks(lo - (lo < 0 ? pad : 0), hi + pad, 4);
+    const y0 = tk.lo, y1 = tk.hi;
+    const X = (i) => L + (i / Math.max(1, n)) * (W - L - R);
+    const Y = (v) => TOP + (1 - (v - y0) / (y1 - y0)) * (H - TOP - B);
+    const sg = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + short(Math.abs(v));
+    const sr = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + rub(Math.abs(v));
+    let s = svgOpen(W, H, T, o.label || 'Прибыль сверх внесённого по месяцам: прогноз и факт');
+    for (const v of tk.list) {
+      s += `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 ? T.contrib : T.grid}" stroke-width="${v === 0 ? 2 : 1}"/>`;
+      s += text(L - 8, Y(v) + 4, v === 0 ? '0' : sg(v), { fill: T.ink2, size: 11, anchor: 'end' });
+    }
+    if (!tk.list.includes(0)) s += `<line x1="${L}" x2="${W - R}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" stroke="${T.contrib}" stroke-width="2"/>`;
+    const step = Math.max(1, Math.ceil(ms.length / (W < 520 ? 4 : 7)));
+    ms.forEach((m, i) => {
+      if (i % step === 0 || i === n) {
+        if (i !== n && n - i < step * 0.6) return;
+        s += text(X(i), H - 9, ym(m.date), { fill: T.ink2, size: 11, anchor: i === 0 ? 'start' : i === n ? 'end' : 'middle' });
+      }
+    });
+    const line = (k) => g.map((x, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(x[k]).toFixed(1)}`).join('');
+    s += `<path d="${line('fc')}" fill="none" stroke="${T.s2}" stroke-width="2" stroke-dasharray="6 4"/>`;
+    s += `<path d="${line('mtm')}" fill="none" stroke="${T.s1}" stroke-width="2"/>`;
+    const ends = [
+      { v: fcG, label: 'прогноз ' + sg(fcG), color: T.ink2 },
+      { v: netG, label: 'итог ' + sg(netG), color: T.ink, bold: true },
+      { v: 0, label: 'внесено ' + short(C0), color: T.ink2 },
+    ].sort((a, b) => b.v - a.v);
+    let last = -1e9;
+    for (const e of ends) {
+      let y = Y(e.v) + 4;
+      if (y - last < 15) y = last + 15;
+      last = y;
+      s += text(W - R + 10, y, W < 520 ? (e.v === 0 ? 'внесено' : sg(e.v)) : e.label, { fill: e.color, size: 12, weight: e.bold ? 600 : null });
+    }
+    s += `<circle cx="${X(n).toFixed(1)}" cy="${Y(netG).toFixed(1)}" r="5" fill="${T.s1}" stroke="${T.bg}" stroke-width="2"/>`;
+    const cw = (W - L - R) / Math.max(1, n);
+    ms.forEach((m, i) => {
+      const tip = `${ymLong(m.date)}|Внесено: ${rub(m.contrib)}|Прогноз: ${rub(m.fc)} (${sr(g[i].fc)})|Портфель: ${rub(m.mtm)} (${sr(g[i].mtm)})` + (i === n ? `|После продажи и НДФЛ: ${rub(d.net)} (${sr(netG)})` : '');
+      s += `<rect class="hc" x="${(X(i) - cw / 2).toFixed(1)}" y="${TOP}" width="${cw.toFixed(1)}" height="${H - TOP - B}" fill="transparent" data-x="${X(i).toFixed(1)}" data-tip="${esc(tip)}"/>`;
+    });
+    s += `<line class="xh" x1="0" x2="0" y1="${TOP}" y2="${H - B}" stroke="${T.axis}" stroke-width="1" visibility="hidden"/>`;
+    return s + '</svg>';
+  }
+
+  /**
+   * Разброс «итог против прогноза» по датам старта для каждой модели: точка — один старт, штрих — медиана.
+   * rows: [{label, fam: 0|1, vals: [{v, tip, sel}], med}]
+   */
+  function stripChart(rows, o) {
+    const { W, T } = o;
+    const L = W < 520 ? 118 : 168, R = 20, TOP = 26, rowH = W < 520 ? 34 : 38;
+    const H = TOP + rows.length * rowH + 30;
+    const all = rows.flatMap((r) => r.vals.map((x) => x.v)).concat([0]);
+    const tk = ticks(Math.min(...all), Math.max(...all), W < 520 ? 4 : 7);
+    const X = (v) => L + ((v - tk.lo) / (tk.hi - tk.lo)) * (W - L - R);
+    let s = svgOpen(W, H, T, o.label || 'Итог против прогноза по датам старта, по моделям');
+    for (const v of tk.list) {
+      s += `<line x1="${X(v).toFixed(1)}" x2="${X(v).toFixed(1)}" y1="${TOP - 6}" y2="${H - 26}" stroke="${v === 0 ? T.axis : T.grid}" stroke-width="${v === 0 ? 1.5 : 1}"/>`;
+      s += text(X(v), H - 8, pct(v, true), { fill: T.ink2, size: 11, anchor: 'middle' });
+    }
+    s += text(X(0) + 6, TOP - 10, 'прогноз дня старта', { fill: T.ink2, size: 11 });
+    rows.forEach((r, i) => {
+      const cy = TOP + i * rowH + rowH / 2;
+      const c = r.fam ? T.s1 : T.s2;
+      s += text(L - 12, cy + 4, r.label, { fill: T.ink, size: 12.5, anchor: 'end', weight: r.hl ? 700 : null });
+      if (r.hl) s += `<rect x="4" y="${(cy - rowH / 2 + 2).toFixed(1)}" width="${W - 8}" height="${rowH - 4}" rx="6" fill="${T.grid}" opacity="0.45"/>`;
+      // небольшое вертикальное дрожание, чтобы совпадающие точки не сливались
+      r.vals.forEach((x, j) => {
+        const jy = ((j * 7) % 5 - 2) * (rowH / 14);
+        s += `<circle cx="${X(x.v).toFixed(1)}" cy="${(cy + jy).toFixed(1)}" r="${x.sel ? 6 : 4}" fill="${c}" fill-opacity="${x.sel ? 1 : 0.55}" stroke="${x.sel ? T.ink : T.bg}" stroke-width="${x.sel ? 2 : 1}"${x.tip ? ` data-tip="${esc(x.tip)}"` : ''}/>`;
+      });
+      if (r.med != null) s += `<line x1="${X(r.med).toFixed(1)}" x2="${X(r.med).toFixed(1)}" y1="${(cy - rowH * 0.36).toFixed(1)}" y2="${(cy + rowH * 0.36).toFixed(1)}" stroke="${T.ink}" stroke-width="2.5" stroke-linecap="round"/>`;
+    });
+    return s + '</svg>';
+  }
+
+  /**
+   * Итог против прогноза по дате старта: выбранная модель цветом, остальные — серым.
+   * series: [{label, hl, pts: [{s, v}]}], starts: ['2014-01', ...]
+   */
+  function timeChart(series, starts, o) {
+    const { W, H, T } = o;
+    const L = 52, R = W < 520 ? 16 : 150, TOP = 14, B = 30;
+    const all = series.flatMap((x) => x.pts.map((p) => p.v)).concat([0]);
+    const tk = ticks(Math.min(...all), Math.max(...all), 5);
+    const idx = new Map(starts.map((s, i) => [s, i]));
+    const X = (s) => L + (idx.get(s) / Math.max(1, starts.length - 1)) * (W - L - R);
+    const Y = (v) => TOP + (1 - (v - tk.lo) / (tk.hi - tk.lo)) * (H - TOP - B);
+    let s = svgOpen(W, H, T, o.label || 'Итог против прогноза по дате старта');
+    for (const v of tk.list) {
+      s += `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${v === 0 ? T.axis : T.grid}" stroke-width="${v === 0 ? 1.5 : 1}"/>`;
+      s += text(L - 8, Y(v) + 4, pct(v, true), { fill: T.ink2, size: 11, anchor: 'end' });
+    }
+    starts.forEach((st) => {
+      if (st.slice(5) === '01' && (W >= 520 || Number(st.slice(0, 4)) % 2 === 0)) s += text(X(st), H - 9, st.slice(0, 4), { fill: T.ink2, size: 11, anchor: 'middle' });
+    });
+    const path = (pts) => pts.map((p, i) => `${i && idx.get(p.s) - idx.get(pts[i - 1].s) === 1 ? 'L' : 'M'}${X(p.s).toFixed(1)},${Y(p.v).toFixed(1)}`).join('');
+    const ordered = series.filter((x) => !x.hl).concat(series.filter((x) => x.hl));
+    for (const x of ordered) {
+      s += `<path d="${path(x.pts)}" fill="none" stroke="${x.hl ? T.s1 : T.mute}" stroke-width="${x.hl ? 2.5 : 1.2}" stroke-linejoin="round"/>`;
+      if (x.hl) {
+        for (const p of x.pts) s += `<circle cx="${X(p.s).toFixed(1)}" cy="${Y(p.v).toFixed(1)}" r="${p.sel ? 6 : 3}" fill="${T.s1}" stroke="${p.sel ? T.ink : T.bg}" stroke-width="${p.sel ? 2 : 1}"${p.tip ? ` data-tip="${esc(p.tip)}"` : ''}/>`;
+        const lp = x.pts[x.pts.length - 1];
+        if (lp && W >= 520) s += text(X(lp.s) + 8, Y(lp.v) + 4, x.label, { fill: T.ink, size: 12, weight: 600 });
+      }
+    }
+    if (W >= 520) s += text(W - R + 8, TOP + 12, 'серые — другие модели', { fill: T.ink2, size: 11 });
+    return s + '</svg>';
+  }
+
+  /** Расходящаяся шкала: красный ниже прогноза, синий выше, серый посередине. */
+  function divColor(v, T, lim) {
+    const t = Math.max(-1, Math.min(1, v / lim));
+    const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+    const a = hex(T.mid), b = hex(t < 0 ? T.neg : T.pos);
+    const k = Math.pow(Math.abs(t), 0.8);
+    const c = a.map((x, i) => Math.round(x + (b[i] - x) * k));
+    return { fill: `rgb(${c.join(',')})`, ink: (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255 > 0.55 ? '#191919' : '#ffffff' };
+  }
+
+  /** Тепловая карта модель × срок. cells[r][c] = {v, label, tip} | null */
+  function heatmap(rowLabels, colLabels, cells, o) {
+    const { W, T } = o;
+    const L = W < 520 ? 112 : 160, TOP = 30, ch = W < 520 ? 34 : 40, gap = 2;
+    const cw = (W - L - 8) / colLabels.length;
+    const H = TOP + rowLabels.length * (ch + gap) + 34;
+    let s = svgOpen(W, H, T, o.label || 'Медиана итога против прогноза: модель × срок');
+    colLabels.forEach((c, j) => { s += text(L + j * cw + cw / 2, TOP - 10, c, { fill: T.ink2, size: 12, anchor: 'middle' }); });
+    rowLabels.forEach((r, i) => {
+      const y = TOP + i * (ch + gap);
+      s += text(L - 10, y + ch / 2 + 4, r, { fill: T.ink, size: 12.5, anchor: 'end' });
+      colLabels.forEach((c, j) => {
+        const cell = cells[i][j];
+        const x = L + j * cw;
+        if (!cell) { s += `<rect x="${(x + gap / 2).toFixed(1)}" y="${y}" width="${(cw - gap).toFixed(1)}" height="${ch}" rx="4" fill="none" stroke="${T.grid}"/>`; return; }
+        const col = divColor(cell.v, T, o.lim || 8);
+        s += `<rect x="${(x + gap / 2).toFixed(1)}" y="${y}" width="${(cw - gap).toFixed(1)}" height="${ch}" rx="4" fill="${col.fill}"${cell.tip ? ` data-tip="${esc(cell.tip)}"` : ''}/>`;
+        s += `<text x="${(x + cw / 2).toFixed(1)}" y="${(y + ch / 2 + 4).toFixed(1)}" fill="${col.ink}" font-size="12.5" font-weight="600" text-anchor="middle" pointer-events="none">${esc(cell.label)}</text>`;
+      });
+    });
+    // легенда шкалы
+    const ly = H - 18, lw = Math.min(260, W - L - 8);
+    for (let k = 0; k < 20; k++) {
+      const v = -1 + (2 * k) / 19;
+      s += `<rect x="${(L + (k * lw) / 20).toFixed(1)}" y="${ly - 8}" width="${(lw / 20 + 0.5).toFixed(1)}" height="8" fill="${divColor(v * (o.lim || 8), T, o.lim || 8).fill}"/>`;
+    }
+    s += text(L, ly + 12, 'ниже прогноза', { fill: T.ink2, size: 11 });
+    s += text(L + lw, ly + 12, 'выше', { fill: T.ink2, size: 11, anchor: 'end' });
+    return s + '</svg>';
+  }
+
+  /** Горизонтальные столбики (доли, %): rows [{label, v, fam, tip, note}] */
+  function hbars(rows, o) {
+    const { W, T } = o;
+    const L = W < 520 ? 118 : 168, R = 64, TOP = 8, rh = 30;
+    const H = TOP + rows.length * rh + 8;
+    const max = o.max || Math.max(1, ...rows.map((r) => r.v));
+    let s = svgOpen(W, H, T, o.label || 'Доли по моделям');
+    rows.forEach((r, i) => {
+      const y = TOP + i * rh;
+      const w = Math.max(r.v > 0 ? 3 : 0, (r.v / max) * (W - L - R));
+      s += text(L - 12, y + rh / 2 + 4, r.label, { fill: T.ink, size: 12.5, anchor: 'end' });
+      s += `<rect x="${L}" y="${y + 7}" width="${(W - L - R).toFixed(1)}" height="${rh - 14}" rx="4" fill="${T.grid}" opacity="0.5"/>`;
+      if (w > 0) s += `<rect x="${L}" y="${y + 7}" width="${w.toFixed(1)}" height="${rh - 14}" rx="4" fill="${r.fam ? T.s1 : T.s2}"${r.tip ? ` data-tip="${esc(r.tip)}"` : ''}/>`;
+      s += text(L + w + 8, y + rh / 2 + 4, r.note ?? pct(r.v), { fill: T.ink, size: 12.5, weight: 600 });
+    });
+    return s + '</svg>';
+  }
+
+  const api = { THEMES, esc, rub, pct, ym, ymLong, short, ticks, runChart, stripChart, timeChart, heatmap, hbars, divColor };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.AccCharts = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+{
+const M = {"cfg":[{"c":"current:safe","label":"Текущая: Надёжный","fam":0},{"c":"current:bal","label":"Текущая: Умеренный","fam":0},{"c":"current:agr","label":"Текущая: Доходный","fam":0},{"c":"risk:L1","label":"Риск-модель 1","fam":1},{"c":"risk:L2","label":"Риск-модель 2","fam":1},{"c":"risk:L3","label":"Риск-модель 3","fam":1},{"c":"risk:L4","label":"Риск-модель 4","fam":1},{"c":"risk:L5","label":"Риск-модель 5","fam":1}],"plans":[{"p":"m2000","label":"2 000 ₽ в месяц","amt":2000,"monthly":true},{"p":"m20000","label":"20 000 ₽ в месяц","amt":20000,"monthly":true},{"p":"o300000","label":"300 000 ₽ разово","amt":300000,"monthly":false}],"hz":[1,2,3,5,7,10],"starts":["2014-01","2014-04","2014-07","2014-10","2015-01","2015-04","2015-07","2015-10","2016-01","2016-04","2016-07","2016-10","2017-01","2017-04","2017-07","2017-10","2018-01","2018-04","2018-07","2018-10","2019-01","2019-04","2019-07","2019-10","2020-01","2020-04","2020-07","2020-10","2021-01","2021-04","2021-07","2021-10","2022-01","2022-04","2022-07","2022-10","2023-01","2023-04","2023-07","2023-10","2024-01","2024-04","2024-07","2024-10","2025-01","2025-04","2025-07","2025-10"],"dataEnd":"2026-11","head":{"plan":"m2000","H":3,"cfg":"risk:L3"},"lim":{"m2000":4,"m20000":4,"o300000":3}};
+const C = window.AccCharts;
+const $ = (id) => document.getElementById(id);
+const nf0 = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat('ru-RU', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const MONG = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MON = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+const ymL = (s) => MON[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4);
+const ymG = (s) => MONG[+s.slice(5, 7) - 1] + ' ' + s.slice(0, 4);
+const HL = (h) => h + ' ' + (h === 1 ? 'год' : h < 5 ? 'года' : 'лет');
+const share = (x) => nf0.format(Math.round(x * 100)) + '%';
+const cache = {};
+let st = { plan: M.head.plan, H: M.head.H, cfg: M.head.cfg, s: null };
+try { const sv = JSON.parse(localStorage.getItem('acc-report') || 'null'); if (sv && sv.plan) st = Object.assign(st, sv); } catch (e) {}
+const theme = () => {
+  const t = document.documentElement.getAttribute('data-theme');
+  if (t === 'light' || t === 'dark') return t;
+  return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+};
+function rec(a) {
+  const plan = M.plans.find((p) => p.p === st.plan);
+  const [ci, H, s, net, contributed, forecast, y0, xirr, minVsF, minVsC, under, tc, te, fees, corpAvg, corpMax, lots, issuers, def, mtm, fc, mm] = a;
+  return { cfg: M.cfg[ci].c, H, s, net, contributed, forecast, y0, xirr, minVsF, minVsC, under, tc, te, fees, corpAvg, corpMax, lots, issuers, def, mtm, fc, mm, dev: (net / forecast - 1) * 100, plan };
+}
+async function load(p) {
+  if (cache[p]) return cache[p];
+  $('load').hidden = false;
+  const r = await fetch('data/' + p + '.json');
+  if (!r.ok) throw new Error('data ' + r.status);
+  const rows = (await r.json()).map(rec);
+  const idx = new Map(rows.map((x) => [x.cfg + '|' + x.H + '|' + x.s, x]));
+  cache[p] = { rows, idx };
+  return cache[p];
+}
+function months(r) {
+  const amt = r.plan.amt, n = r.mtm.length, y = +r.s.slice(0, 4), m0 = +r.s.slice(5, 7) - 1;
+  return r.mtm.map((v, i) => {
+    const mi = m0 + i;
+    return { date: (y + Math.floor(mi / 12)) + '-' + String((mi % 12) + 1).padStart(2, '0'), contrib: r.plan.monthly ? amt * Math.min(i + 1, 12 * r.H) : amt, mtm: v, fc: r.fc[i] };
+  });
+}
+function med(xs) { const a = xs.slice().sort((x, y) => x - y); if (!a.length) return null; const i = (a.length - 1) / 2; return (a[Math.floor(i)] + a[Math.ceil(i)]) / 2; }
+function seg(el, items, cur, on) {
+  el.innerHTML = items.map((it) => '<button type="button" aria-pressed="' + (it.v === cur) + '" data-v="' + C.esc(String(it.v)) + '">' + C.esc(it.l) + '</button>').join('');
+  el.onclick = (e) => { const b = e.target.closest('button'); if (b) on(b.dataset.v); };
+}
+function tile(l, v, d, cls) { return '<div class="t"><div class="l">' + C.esc(l) + '</div><div class="v' + (cls ? ' ' + cls : '') + '">' + C.esc(v) + '</div>' + (d ? '<div class="d">' + C.esc(d) + '</div>' : '') + '</div>'; }
+async function render() {
+  const D = await load(st.plan);
+  $('load').hidden = true;
+  const T = C.THEMES[theme()];
+  const plan = M.plans.find((p) => p.p === st.plan);
+  const avail = M.starts.filter((s) => D.idx.has(st.cfg + '|' + st.H + '|' + s));
+  if (!avail.includes(st.s)) st.s = avail[avail.length - 1];
+  try { localStorage.setItem('acc-report', JSON.stringify(st)); } catch (e) {}
+  seg($('cPlan'), M.plans.map((p) => ({ v: p.p, l: p.label })), st.plan, (v) => { st.plan = v; render(); });
+  seg($('cH'), M.hz.map((h) => ({ v: String(h), l: String(h) })), String(st.H), (v) => { st.H = +v; render(); });
+  $('cCfg').innerHTML = M.cfg.map((c) => '<option value="' + c.c + '"' + (c.c === st.cfg ? ' selected' : '') + '>' + C.esc(c.label) + '</option>').join('');
+  $('cS').innerHTML = avail.map((s) => '<option value="' + s + '"' + (s === st.s ? ' selected' : '') + '>' + ymL(s) + '</option>').join('');
+  const si = avail.indexOf(st.s);
+  $('sPrev').disabled = si <= 0; $('sNext').disabled = si >= avail.length - 1;
+  const r = D.idx.get(st.cfg + '|' + st.H + '|' + st.s);
+  const cfgL = M.cfg.find((c) => c.c === st.cfg).label;
+  // ── один запуск ──
+  const end = months(r).slice(-1)[0].date;
+  $('runTitle').textContent = cfgL + ' · ' + plan.label + ' · ' + HL(st.H) + ': ' + ymL(st.s) + ' — ' + ymL(end);
+  const gap = r.net - r.forecast;
+  $('runSay').innerHTML = 'В день старта приложение пообещало бы <b>' + C.rub(r.forecast) + '</b>. Человек, который вносил ' + (plan.monthly ? C.rub(plan.amt) + ' каждый месяц' : C.rub(plan.amt) + ' один раз') + ' и в конце всё продал, получил бы <b>' + C.rub(r.net) + '</b> — <span class="' + (gap >= 0 ? 'pos' : 'neg') + '">' + (gap >= 0 ? 'на ' + C.rub(gap) + ' больше' : 'на ' + C.rub(-gap) + ' меньше') + ' прогноза (' + C.pct(r.dev, true) + ')</span>. Внесено ' + C.rub(r.contributed) + (r.net >= r.contributed ? ', заработано ' + C.rub(r.net - r.contributed) + '.' : ', <span class="neg">убыток ' + C.rub(r.contributed - r.net) + '</span>.');
+  const W = $('runFig').clientWidth || 760;
+  $('lgF').style.borderColor = T.s2; $('lgP').style.background = T.s1; $('lgN').style.background = T.s1;
+  $('lgC').style.background = T.s2; $('lgR').style.background = T.s1;
+  const ms = months(r);
+  $('runFig').innerHTML = C.runChart({ months: ms, net: r.net, forecast: r.forecast }, { W, H: W < 520 ? 280 : 360, T });
+  $('runTable').innerHTML = '<table><thead><tr><th>Месяц</th><th>Внесено</th><th>Прогноз</th><th>Портфель</th><th>К прогнозу</th></tr></thead><tbody>' + ms.map((m) => '<tr><td>' + ymL(m.date) + '</td><td>' + C.rub(m.contrib) + '</td><td>' + C.rub(m.fc) + '</td><td>' + C.rub(m.mtm) + '</td><td>' + C.pct((m.mtm / m.fc - 1) * 100, true) + '</td></tr>').join('') + '<tr><td>Итог после продажи и НДФЛ</td><td>' + C.rub(r.contributed) + '</td><td>' + C.rub(r.forecast) + '</td><td>' + C.rub(r.net) + '</td><td>' + C.pct(r.dev, true) + '</td></tr></tbody></table>';
+  $('runTiles').innerHTML = [
+    tile('Итог к прогнозу', C.pct(r.dev, true), C.rub(r.net) + ' против ' + C.rub(r.forecast), r.dev >= 0 ? 'pos' : 'neg'),
+    tile('Доходность', r.xirr == null ? '—' : nf1.format(r.xirr) + '%', 'годовых факт; прогноз ' + nf1.format(r.y0) + '%'),
+    tile('Худший месяц', C.pct(r.minVsC, true), 'к внесённому; к прогнозу ' + C.pct(r.minVsF, true)),
+    tile('Месяцев ниже внесённого', String(r.under), 'из ' + ms.length),
+    tile('НДФЛ', C.rub(r.tc + r.te), 'купоны ' + C.rub(r.tc) + ', при продаже ' + C.rub(r.te)),
+    tile('Комиссия и спред', C.rub(r.fees), r.lots + ' покупок'),
+    tile('Корпоративных', nf0.format(r.corpAvg) + '%', 'в среднем; максимум ' + nf0.format(r.corpMax) + '%'),
+    tile('Эмитентов', String(r.issuers), 'корпоративных за весь срок'),
+  ].join('');
+  $('runDef').innerHTML = r.def.length ? '<h3 style="margin-top:14px">Дефолты в этом запуске</h3>' + r.def.map((d) => '<div class="ev"><b class="neg">⚠ ' + C.esc(d[1]) + '</b><span>' + C.esc(d[0]) + '</span><span>рейтинг-оценка ' + C.esc(d[2]) + '</span><span>продано по ' + nf1.format(d[3]) + '%</span><span>потеря ' + C.rub(d[4] - d[5]) + '</span></div>').join('') : '<p class="note" style="margin:14px 0 0">Дефолтов в этом запуске не было.</p>';
+  // ── все модели ──
+  $('cmpTitle').textContent = 'Все 8 моделей: ' + plan.label + ', ' + HL(st.H) + ' — ' + avail.length + ' дат старта';
+  const rows = M.cfg.map((c) => {
+    const rs = D.rows.filter((x) => x.cfg === c.c && x.H === st.H);
+    return { c, rs, med: med(rs.map((x) => x.dev)), beat: rs.filter((x) => x.dev >= 0).length / (rs.length || 1), lost: rs.filter((x) => x.net < x.contributed).length / (rs.length || 1), worst: rs.reduce((m, x) => (!m || x.dev < m.dev ? x : m), null), mx: med(rs.map((x) => x.xirr ?? 0)), my: med(rs.map((x) => x.y0)), def: rs.filter((x) => x.def.length).length, corp: med(rs.map((x) => x.corpAvg)) };
+  });
+  const W2 = $('stripFig').clientWidth || 900;
+  $('stripFig').innerHTML = C.stripChart(rows.map((x) => ({ label: x.c.label, fam: x.c.fam, hl: x.c.c === st.cfg, med: x.med, vals: x.rs.map((y) => ({ v: y.dev, sel: x.c.c === st.cfg && y.s === st.s, tip: x.c.label + '|старт ' + ymL(y.s) + '|итог ' + C.rub(y.net) + '|прогноз ' + C.rub(y.forecast) + '|' + C.pct(y.dev, true), act: x.c.c + '|' + y.s })) })), { W: W2, T });
+  // привязка точек к запускам: порядок точек совпадает с порядком rows/rs
+  const acts = rows.flatMap((x) => x.rs.map((y) => x.c.c + '|' + y.s));
+  $('stripFig').querySelectorAll('circle').forEach((el, i) => { el.dataset.act = acts[i]; el.style.cursor = 'pointer'; });
+  $('cmpTable').innerHTML = '<thead><tr><th>Модель</th><th>Медиана к прогнозу</th><th>Не хуже прогноза</th><th>Худший старт</th><th>Итог ниже внесённого</th><th>Доходность факт / прогноз</th><th>С дефолтом</th><th>Корп.</th></tr></thead><tbody>' + rows.map((x) => '<tr data-cfg="' + x.c.c + '"' + (x.c.c === st.cfg ? ' class="hl"' : '') + '><td>' + C.esc(x.c.label) + '</td><td class="' + (x.med >= 0 ? 'pos' : 'neg') + '">' + C.pct(x.med, true) + '</td><td>' + share(x.beat) + '</td><td>' + (x.worst ? C.pct(x.worst.dev, true) + ' · ' + C.ymLong(x.worst.s) : '—') + '</td><td>' + share(x.lost) + '</td><td>' + nf1.format(x.mx) + '% / ' + nf1.format(x.my) + '%</td><td>' + x.def + '</td><td>' + nf0.format(x.corp) + '%</td></tr>').join('') + '</tbody>';
+  // ── по датам старта ──
+  $('tlTitle').textContent = 'Итог против прогноза по дате старта: ' + plan.label + ', ' + HL(st.H);
+  const W3 = $('timeFig').clientWidth || 900;
+  const ser = rows.map((x) => ({ label: x.c.label, hl: x.c.c === st.cfg, pts: x.rs.slice().sort((a, b) => (a.s < b.s ? -1 : 1)).map((y) => ({ s: y.s, v: y.dev, sel: y.s === st.s, tip: x.c.label + '|старт ' + ymL(y.s) + '|' + C.pct(y.dev, true) + ' к прогнозу' })) }));
+  $('timeFig').innerHTML = C.timeChart(ser, M.starts.filter((s) => avail.includes(s) || s <= avail[avail.length - 1]), { W: W3, H: W3 < 520 ? 260 : 340, T });
+  const hl = ser.find((x) => x.hl);
+  $('timeFig').querySelectorAll('circle').forEach((el, i) => { if (hl.pts[i]) { el.dataset.act = st.cfg + '|' + hl.pts[i].s; el.style.cursor = 'pointer'; } });
+  // ── модель × срок ──
+  $('hmTitle').textContent = 'Модель × срок: медиана итога к прогнозу — ' + plan.label;
+  const cells = M.cfg.map((c) => M.hz.map((H) => { const rs = D.rows.filter((x) => x.cfg === c.c && x.H === H); if (!rs.length) return null; const m = med(rs.map((x) => x.dev)); return { v: m, label: C.pct(m, true), tip: c.label + ', ' + HL(H) + '|медиана ' + C.pct(m, true) + '|не хуже прогноза: ' + share(rs.filter((x) => x.dev >= 0).length / rs.length) + ' из ' + rs.length }; }));
+  $('heatFig').innerHTML = C.heatmap(M.cfg.map((c) => c.label), M.hz.map(HL), cells, { W: $('heatFig').clientWidth || 900, T, lim: M.lim[st.plan] });
+  for (const id of ['run', 'cmp', 'tl', 'hm']) $(id).hidden = false;
+}
+const go = () => render().catch((e) => { $('load').hidden = false; $('load').textContent = 'Не удалось загрузить данные: ' + e.message; });
+$('cCfg').onchange = (e) => { st.cfg = e.target.value; go(); };
+$('cS').onchange = (e) => { st.s = e.target.value; go(); };
+$('sPrev').onclick = () => { const o = $('cS'); if (o.selectedIndex > 0) { st.s = o.options[o.selectedIndex - 1].value; go(); } };
+$('sNext').onclick = () => { const o = $('cS'); if (o.selectedIndex < o.options.length - 1) { st.s = o.options[o.selectedIndex + 1].value; go(); } };
+$('cmpTable').onclick = (e) => { const tr = e.target.closest('tr[data-cfg]'); if (tr) { st.cfg = tr.dataset.cfg; go(); } };
+document.addEventListener('click', (e) => { const a = e.target.closest('[data-act]'); if (!a) return; const [c, s] = a.dataset.act.split('|'); st.cfg = c; st.s = s; go().then(() => $('run').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); });
+const tip = $('tip');
+document.addEventListener('pointermove', (e) => {
+  const t = e.target.closest && e.target.closest('[data-tip]');
+  const svg = e.target.closest && e.target.closest('svg');
+  const xh = svg && svg.querySelector('.xh');
+  if (!t) { tip.style.display = 'none'; if (xh) xh.setAttribute('visibility', 'hidden'); return; }
+  const parts = t.getAttribute('data-tip').split('|');
+  tip.replaceChildren(...parts.map((p) => { const d = document.createElement('div'); d.textContent = p; return d; }));
+  tip.style.display = 'block';
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.max(8, Math.min(e.clientX + 14, innerWidth - w - 8)) + 'px';
+  tip.style.top = Math.max(8, Math.min(e.clientY + 14, innerHeight - h - 8)) + 'px';
+  if (xh && t.dataset.x) { xh.setAttribute('x1', t.dataset.x); xh.setAttribute('x2', t.dataset.x); xh.setAttribute('visibility', 'visible'); }
+});
+let rt = null;
+const ro = new ResizeObserver(() => { clearTimeout(rt); rt = setTimeout(() => { if (!$('run').hidden) go(); }, 120); });
+ro.observe(document.querySelector('main'));
+const mo = new MutationObserver(() => go());
+mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => go());
+go();
+}
+</script>
+</body>
+</html>

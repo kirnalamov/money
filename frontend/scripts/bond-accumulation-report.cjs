@@ -2,7 +2,11 @@
 // Отчёт «план накопления облигаций на истории» по результатам сетки scripts/bond-accumulation.cjs.
 //
 // Запуск (из папки frontend):
-//   node scripts/bond-accumulation-report.cjs <папка вывода> results.json [--png]
+//   node scripts/bond-accumulation-report.cjs <папка вывода> results.json [--png] [--site=/bonds-history/]
+//
+// Страница на сайте: node scripts/bond-accumulation-report.cjs public/bonds-history results.json --png --site=/bonds-history/
+//   --site=<путь> — страница будет открываться по этому адресу сайта: <base> для относительных ссылок, превью для
+//   соцсетей (og:image — главная карточка) и ссылка обратно в приложение; share-src и summary.json не остаются.
 //
 // В папке появятся:
 //   index.html           — страница: выбор плана, срока, модели и даты старта; сравнение всех моделей;
@@ -17,9 +21,14 @@ const C = require('./lib/acc-charts.cjs');
 
 const args = process.argv.slice(2);
 const PNG = args.includes('--png');
+const SITE = (args.find((a) => a.startsWith('--site=')) || '').slice(7) || null;
+if (SITE && !/^\/[\w\-/]*\/$/.test(SITE)) {
+  console.error('--site must be a path that starts and ends with "/", e.g. --site=/bonds-history/');
+  process.exit(1);
+}
 const [outDir, input] = args.filter((a) => !a.startsWith('--'));
 if (!outDir || !input) {
-  console.error('usage: node scripts/bond-accumulation-report.cjs <out dir> results.json [--png]');
+  console.error('usage: node scripts/bond-accumulation-report.cjs <out dir> results.json [--png] [--site=/path/]');
   process.exit(1);
 }
 const res = JSON.parse(fs.readFileSync(input, 'utf8'));
@@ -404,6 +413,21 @@ function writeShare(dir) {
   return list;
 }
 
+/** Для страницы на сайте: базовый путь и превью в соцсетях (og:image — главная карточка, путь от корня сайта). */
+function siteHead() {
+  const desc = `${nf0.format(res.runs.length)} запусков плана накопления облигаций на истории МосБиржи 2014–2026: 8 моделей подбора, сроки 1–10 лет, прогноз дня старта против итога после продажи и НДФЛ.`;
+  return `<base href="${SITE}">
+<meta name="description" content="${C.esc(desc)}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Прогноз сбывается примерно в половине случаев — проверка плана облигаций на истории">
+<meta property="og:description" content="${C.esc(desc)}">
+<meta property="og:image" content="${SITE}share/card-main.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+`;
+}
+
 function page(gallery) {
   const charts = fs.readFileSync(path.join(__dirname, 'lib', 'acc-charts.cjs'), 'utf8');
   const hd = F.head;
@@ -429,7 +453,7 @@ function page(gallery) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>План накопления облигаций на истории</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+${SITE ? siteHead() : ''}<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
 /* VOICE: газетная графика о деньгах — вывод в заголовке, цифры и честные минусы рядом.
    IDEA: выписка брокера, сверенная с обещанием: прогноз дня старта против того, что осталось после продажи и налога.
@@ -492,12 +516,14 @@ tbody tr{cursor:pointer}
 .tip div:first-child{color:var(--ink2);font-size:12.5px}
 .load{padding:30px 0;color:var(--ink2)}
 footer{padding:30px 0 50px;font-size:13px;color:var(--ink2)}
+.app{display:inline-flex;align-items:center;min-height:32px;margin-bottom:10px;color:var(--acc);font-weight:600;font-size:14px;text-decoration:none}.app:hover{text-decoration:underline}
 details summary{cursor:pointer;color:var(--ink2);font-size:14px;margin-top:8px;min-height:32px}
 @media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.t .v{font-size:18px}.ctr{gap:10px}}
 </style>
 </head>
 <body>
 <header class="top w">
+${SITE ? '<a class="app" href="/bonds/plan">← План покупок в Plutus</a>' : ''}
 <h1>Прогноз сбывается примерно в половине случаев — но ни один из ${nf0.format(res.runs.length)} планов не закончился ниже внесённого</h1>
 <p class="lead">Мы прогнали план накопления облигаций по истории Московской биржи: ${nf0.format(res.runs.length)} запусков — 8 моделей подбора, сроки от 1 до 10 лет, три плана взносов и ${STARTS.length} дат старта (раз в квартал). Каждый запуск идёт ровно столько, сколько выбран срок, а в конце бумаги продаются по рынку и платится НДФЛ — как у человека, который в этот день забирает деньги. Ниже можно выбрать свою дату старта и сравнить модели; минусы собраны отдельно.</p>
 <div class="kpis">
@@ -748,5 +774,8 @@ const brief = {
   fam: { cur: { med: F.fam.cur.med, beat: F.fam.cur.beat }, rsk: { med: F.fam.rsk.med, beat: F.fam.rsk.beat } },
   m2000h3: F.models.m2000[3].map((x) => ({ c: x.c, n: x.n, med: x.med, beat: x.beat, min: x.min, medX: x.medX, medY0: x.medY0, corp: x.corp })),
 };
-fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify(brief, null, 1));
+if (SITE) {
+  // на сайте нужны только страница, данные и картинки
+  if (PNG) fs.rmSync(path.join(outDir, 'share-src'), { recursive: true, force: true });
+} else fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify(brief, null, 1));
 console.log(JSON.stringify(brief, null, 1));
