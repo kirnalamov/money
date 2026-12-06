@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { useCallback, type ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { format } from "date-fns";
@@ -44,6 +45,18 @@ export function useBondPlan() {
   return { plan, save, change };
 }
 
+/** Публичная страница со всеми проверками накопления на истории, графиками и карточками для соцсетей.
+ *  Лежит статикой в public/bonds-history (scripts/bond-accumulation-report.cjs --site=/bonds-history/), без меню и входа. */
+export const HISTORY_PAGE = "/bonds-history";
+
+const ExternalMark = () => <ArrowUpRight aria-hidden="true" className="-ml-1 inline size-3.5 flex-none align-[-2px] opacity-70" />;
+
+function TabLink({ external, href, ...rest }: { external?: boolean; href: string } & Omit<ComponentProps<"a">, "href">) {
+  const { t } = useTranslation();
+  if (external) return <a href={href} target="_blank" rel="noopener" title={t("bondPlan.new_tab", "Откроется в новой вкладке")} {...rest} />;
+  return <Link href={href} {...rest} />;
+}
+
 /** Вкладки раздела «Облигации»: на компьютере — подчёркнутые, на телефоне — «таблетки». */
 export function BondTabs({ className }: { className?: string }) {
   const { t } = useTranslation();
@@ -53,6 +66,8 @@ export function BondTabs({ className }: { className?: string }) {
     { href: "/bonds", label: t("bondPlan.tab_pick", "Подбор") },
     { href: "/bonds/plan", label: t("bondPlan.tab_plan", "План покупок"), badge: plan ? null : t("bondPlan.badge_new", "Новое") },
     { href: "/bonds/strategies", label: t("bondPlan.tab_strategies", "Стратегии") },
+    // Отдельная статичная страница вне интерфейса приложения (public/bonds-history) — открываем в новой вкладке.
+    { href: HISTORY_PAGE, label: t("bondPlan.tab_history", "Проверка на истории"), external: true },
   ];
   return (
     <nav aria-label={t("bondPlan.sections", "Разделы облигаций")} className={className}>
@@ -60,14 +75,16 @@ export function BondTabs({ className }: { className?: string }) {
         {tabs.map((tab) => {
           const on = pathname === tab.href;
           return (
-            <Link
+            <TabLink
               key={tab.href}
               href={tab.href}
+              external={tab.external}
               aria-current={on ? "page" : undefined}
               className={cn("flex h-9 flex-none items-center rounded-full px-3.5 text-[13.5px] font-semibold no-underline", on ? "bg-[#F1F3EE] font-bold text-[#10170A]" : "border border-[#2A2E27] text-[#C9CEC3]")}
             >
               {tab.label}
-            </Link>
+              {tab.external && <ExternalMark />}
+            </TabLink>
           );
         })}
       </div>
@@ -75,15 +92,17 @@ export function BondTabs({ className }: { className?: string }) {
         {tabs.map((tab) => {
           const on = pathname === tab.href;
           return (
-            <Link
+            <TabLink
               key={tab.href}
               href={tab.href}
+              external={tab.external}
               aria-current={on ? "page" : undefined}
               className={cn("-mb-px flex items-center gap-2 border-b-2 px-3.5 py-2.5 no-underline", on ? "border-[#C6F24E] font-semibold text-[#F1F3EE]" : "border-transparent font-medium text-[#A2A89C] hover:text-[#F1F3EE]")}
             >
               {tab.label}
+              {tab.external && <ExternalMark />}
               {tab.badge && <span className="rounded-full bg-[rgba(198,242,78,0.14)] px-[7px] py-0.5 text-[11px] font-bold text-[#C6F24E]">{tab.badge}</span>}
-            </Link>
+            </TabLink>
           );
         })}
       </div>
@@ -170,6 +189,9 @@ export function PlanHistoryCard({ s, title, className }: { s: Pick<PlanSettings,
         {s.strategy !== "ladder" && ` ${t("bondPlan.hist_ladder_only", "Для выбранной стратегии проверки на истории пока нет — цифры выше для лесенки.")}`}
         {s.amount !== h.testedAmount && ` ${t("bondPlan.hist_amount", "Ближайшая проверенная сумма — {{v}} в месяц.", { v: rub(h.testedAmount) })}`}
       </p>
+      <a href={HISTORY_PAGE} target="_blank" rel="noopener" className="w-fit text-[13.5px] font-semibold text-[#C6F24E] no-underline hover:underline">
+        {t("bondPlan.hist_all", "Все проверки по датам старта и графики")} <ExternalMark />
+      </a>
     </section>
   );
 }

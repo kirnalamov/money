@@ -12,6 +12,7 @@ plan itself is in the app (section 5); the design mockups are in the Plutus desi
 | MOEX ISS history: universe on a date, prices, coupons, OFZ curve | `frontend/scripts/lib/bond-history.cjs` |
 | Grid backtest: models × horizons × plans × start dates | `frontend/scripts/bond-accumulation.cjs` |
 | Report page, shareable charts and social cards | `frontend/scripts/bond-accumulation-report.cjs` |
+| Public report page on the site (`/bonds-history`) | `frontend/public/bonds-history/` |
 | Chart code shared by the page and the PNG images | `frontend/scripts/lib/acc-charts.cjs` |
 | Tests | `frontend/tests/bond-accumulation.test.cjs` |
 
@@ -35,6 +36,27 @@ node scripts/bond-accumulation-report.cjs <out dir> results.json --png
   simulation.
 * `--png` renders the images with a local Chrome or Edge in headless mode; without it the image sources are
   left as HTML in `share-src/`.
+
+### The public page on the site
+
+The full report (all start dates, charts and the social cards) is also served by the app as its own page,
+outside the app's menu and without login: **`/bonds-history`**. The bonds tabs ("Проверка на истории ↗") and
+the "how such a plan did in the past" card link to it; both open it in a new tab.
+
+The page is static files in `frontend/public/bonds-history` (about 11 MB: the page, `data/*.json` and 39
+PNGs in `share/`). After a new grid run, regenerate it from `frontend`:
+
+```
+node scripts/bond-accumulation-report.cjs public/bonds-history results.json --png --site=/bonds-history/
+```
+
+`--site` adds `<base href>`, the description and `og:`/`twitter:` tags (preview image
+`share/card-main.png`) and a link back to `/bonds/plan`, and leaves out `share-src/` and `summary.json`.
+In Git Bash, run it with `MSYS_NO_PATHCONV=1`, or the path argument gets rewritten. The short URL works
+through a rewrite in `next.config.mjs` (`/bonds-history` → `/bonds-history/index.html`). `og:image` is a
+site-relative path because the site's domain is not known at build time; networks that require an absolute
+address will show the link without the preview image. If `PLAN_HISTORY` changes, regenerate
+`lib/bond-plan-history.ts` from the same `results.json` so the app and the page show the same numbers.
 
 ## 2. Method
 
